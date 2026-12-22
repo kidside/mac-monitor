@@ -4,22 +4,30 @@ import ApplicationServices
 final class BrightnessKeys {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
-    private var localMonitor: Any?
+    private var lastAttempt = Date.distantPast
+    private(set) var permissionGranted = false
     private var lastEvent: (Double, BrightnessKeyInput)?
     var onStep: ((Double) -> Bool)?
     var onRecognized: ((String, Bool) -> Void)?
     var enabled = true
     var isRunning: Bool { tap.map { CFMachPortIsValid($0) && CGEvent.tapIsEnabled(tap: $0) } ?? false }
 
-    func start(requestPermission: Bool = false) {
-        if isRunning { return }
-        stop()
-        if requestPermission {
-            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(options)
+    func start(requestPermission: Bool = false, retry: Bool = false) {
+        guard enabled else { stop(); return }
+        permissionGranted = CGPreflightListenEventAccess()
+        if !permissionGranted {
+            stop()
+            guard requestPermission else { return }
+            permissionGranted = CGRequestListenEventAccess()
+            guard permissionGranted else { return }
         }
-        guard AXIsProcessTrusted() else { return }
-        let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue) | (CGEventMask(1) << CGEventType.keyUp.rawValue) | (CGEventMask(1) << 14)
+        if isRunning { return }
+        if !retry && !requestPermission && Date().timeIntervalSince(lastAttempt) < 3 { return }
+        lastAttempt = Date()
+        stop()
+        // Observe dedicated brightness key-down and media events only. Never
+        // suppress system shortcuts or request permission to control other apps.
+        let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue) | (CGEventMask(1) << 14)
         let callback: CGEventTapCallBack = { _, type, event, context in
             guard let context else { return Unmanaged.passUnretained(event) }
             let owner = Unmanaged<BrightnessKeys>.fromOpaque(context).takeUnretainedValue()
@@ -33,11 +41,12 @@ final class BrightnessKeys {
                 keyCode: event.getIntegerValueField(.keyboardEventKeycode),
                 subtype: Int(ns?.subtype.rawValue ?? 0), data1: ns?.data1 ?? 0, flags: event.flags) else { return Unmanaged.passUnretained(event) }
             let timestamp = Double(event.timestamp) / 1_000_000_000
-            return owner.handle(input, timestamp: timestamp) ? nil : Unmanaged.passUnretained(event)
+            if input.down { owner.handle(input, timestamp: timestamp) }
+            return Unmanaged.passUnretained(event)
         }
-        // Brightness media keys must be captured before WindowServer/macOS consumes them.
+        // Some keyboards expose media events only at the HID tap.
         for location in [CGEventTapLocation.cghidEventTap, .cgSessionEventTap] {
-            tap = CGEvent.tapCreate(tap: location, place: .headInsertEventTap, options: .defaultTap,
+            tap = CGEvent.tapCreate(tap: location, place: .headInsertEventTap, options: .listenOnly,
                 eventsOfInterest: mask, callback: callback, userInfo: Unmanaged.passUnretained(self).toOpaque())
             if tap != nil { break }
         }
@@ -46,30 +55,18 @@ final class BrightnessKeys {
             CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
             CGEvent.tapEnable(tap: tap, enable: true)
         }
-        // App-directed key events can bypass a global tap (including UI automation).
-        // Handle them while our panel is focused using the same decoder.
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .systemDefined]) { [weak self] event in
-            guard let self, self.enabled,
-                  let input = BrightnessKeyInput.decode(type: UInt32(event.type.rawValue),
-                    keyCode: Int64(event.type == .systemDefined ? 0 : event.keyCode),
-                    subtype: Int(event.subtype.rawValue), data1: event.type == .systemDefined ? event.data1 : 0,
-                    flags: CGEventFlags(rawValue: UInt64(event.modifierFlags.rawValue))) else { return event }
-            return self.handle(input, timestamp: event.timestamp) ? nil : event
-        }
     }
-    private func handle(_ input: BrightnessKeyInput, timestamp: Double) -> Bool {
-        if let lastEvent, lastEvent.1 == input, abs(lastEvent.0 - timestamp) < 0.001 { return true }
-        let handled = onStep?(input.down ? input.step : 0) ?? false
-        if handled { lastEvent = (timestamp, input) }
-        if input.down { onRecognized?(input.label, handled) }
-        return handled
+    private func handle(_ input: BrightnessKeyInput, timestamp: Double) {
+        if let lastEvent, lastEvent.1 == input, abs(lastEvent.0 - timestamp) < 0.001 { return }
+        let handled = onStep?(input.step) ?? false
+        lastEvent = (timestamp, input)
+        onRecognized?(input.label, handled)
     }
     func stop() {
         if let tap { CFMachPortInvalidate(tap) }
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
         tap = nil; source = nil
-        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
-        localMonitor = nil; lastEvent = nil
+        lastEvent = nil
     }
     deinit { stop() }
 }

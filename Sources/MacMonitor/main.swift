@@ -209,13 +209,15 @@ if arguments.contains("--diagnostics") || arguments.contains("--diagnostics-priv
     let diagnostics: [String: Any] = ["build": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
                                     "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
                                     "disconnectAPI": MMCanSetEnabled(), "virtualDisplayAPI": MMVirtualScreen.isSupported(),
-                                    "accessibility": AXIsProcessTrusted(), "displays": displays]
+                                    "inputMonitoring": CGPreflightListenEventAccess(), "displays": displays]
     if let data = try? JSONSerialization.data(withJSONObject: diagnostics, options: [.prettyPrinted, .sortedKeys]) {
         print(String(decoding: data, as: UTF8.self))
     }
-} else if let index = arguments.firstIndex(of: "--watchdog"), arguments.count > index + 2, let parent = Int32(arguments[index + 1]) {
+} else if arguments.contains("--watchdog") {
+    guard arguments.count == 3, arguments[1] == "--watchdog",
+          let parent = Int32(arguments[2]), parent > 1 else { exit(2) }
     // Independent recovery survives an app crash or force quit. No configuration changes while the parent is alive.
-    let path = URL(fileURLWithPath: arguments[index + 2])
+    let path = DisplayController.recoveryURL
     while kill(parent, 0) == 0 { Thread.sleep(forTimeInterval: 1) }
     if let data = try? Data(contentsOf: path), let records = try? JSONDecoder().decode([RecoveryRecord].self, from: data) {
         if restoreRecords(records) { try? FileManager.default.removeItem(at: path) }

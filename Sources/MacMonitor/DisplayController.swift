@@ -15,10 +15,16 @@ final class DisplayController: ObservableObject {
     @Published var busy = false
     @Published var pendingTitle: String?
     @Published var secondsRemaining = 0
+    @Published var shortcutPermissionGranted = false
+    @Published var showingShortcutHelp = false
     @Published var shortcutReady = false
     @Published var shortcutFeedback: String?
     @Published var shortcutsEnabled = UserDefaults.standard.object(forKey: "shortcutsEnabled") as? Bool ?? true {
-        didSet { keys.enabled = shortcutsEnabled; UserDefaults.standard.set(shortcutsEnabled, forKey: "shortcutsEnabled") }
+        didSet {
+            keys.enabled = shortcutsEnabled
+            updateShortcutListener()
+            UserDefaults.standard.set(shortcutsEnabled, forKey: "shortcutsEnabled")
+        }
     }
     @Published var shortcutTarget = UserDefaults.standard.string(forKey: "shortcutTarget") ?? "pointer" {
         didSet { UserDefaults.standard.set(shortcutTarget, forKey: "shortcutTarget") }
@@ -54,6 +60,7 @@ final class DisplayController: ObservableObject {
         canChange && MMLidState() == 0 && builtinConnectionAvailable && (!monitor.connected ||
             (allowBuiltinDisconnect && !usableExternal.isEmpty))
     }
+    let caffeine = CaffeineController()
     let sidecar = SidecarController()
     let keys = BrightnessKeys()
     let brightness = BrightnessController()
@@ -116,9 +123,31 @@ final class DisplayController: ObservableObject {
         }
         keys.onStep = { [weak self] step in self?.handleBrightnessKey(step) ?? false }
         keys.onRecognized = { [weak self] key, handled in
+            if self?.showingShortcutHelp == true { self?.showingShortcutHelp = false }
             self?.shortcutFeedback = handled ? "Đã nhận \(key)" : "Đã nhận \(key) · chọn màn hình để chỉnh sáng"
         }
         keys.enabled = shortcutsEnabled
+    }
+
+    private func updateShortcutListener(requestPermission: Bool = false, retry: Bool = false) {
+        guard !stopping else { return }
+        if shortcutsEnabled { keys.start(requestPermission: requestPermission, retry: retry) }
+        else {
+            keys.stop()
+            showingShortcutHelp = false
+            shortcutFeedback = nil
+            if shortcutReady { shortcutReady = false }
+            return
+        }
+        if shortcutPermissionGranted != keys.permissionGranted { shortcutPermissionGranted = keys.permissionGranted }
+        let running = keys.isRunning
+        // Close automatic guidance on recovery, but keep manually opened help
+        // visible across normal polls until a key is used or Retry succeeds.
+        if running && (!shortcutReady || retry || requestPermission) {
+            if showingShortcutHelp { showingShortcutHelp = false }
+            if shortcutFeedback != nil { shortcutFeedback = nil }
+        }
+        if shortcutReady != running { shortcutReady = running }
     }
 
     func start() {
@@ -135,28 +164,27 @@ final class DisplayController: ObservableObject {
         }
         sidecar.refresh()
         refresh()
-        keys.start()
-        shortcutReady = keys.isRunning
+        updateShortcutListener()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self, !self.stopping else { return }
             self.tick += 1
-            self.keys.start()
-            self.shortcutReady = self.keys.isRunning
+            if self.shortcutsEnabled { self.updateShortcutListener() }
             if let deadline = self.pendingDeadline {
                 self.secondsRemaining = max(0, Int(ceil(deadline.timeIntervalSinceNow)))
                 if self.secondsRemaining == 0 { self.revert() }
             }
-            if self.tick % 3 == 0 && !self.busy { self.refresh() }
+            if self.tick % 3 == 0 && !self.busy { self.refresh(periodic: true) }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.probing.removeAll(); self?.refresh() }
         }
     }
 
-    func refresh() {
+    func refresh(periodic: Bool = false) {
         guard !stopping else { return }
-        lidState = MMLidState()
-        let old = Dictionary(uniqueKeysWithValues: monitors.map { ($0.id, $0) })
+        let lid = MMLidState()
+        if lid != lidState { lidState = lid }
+        let old = Dictionary(monitors.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let virtualIDs = Set(virtuals.values.map(\.displayID))
         let ids = MMAllDisplays().map(\.uint32Value).filter { !virtualIDs.contains($0) && CGDisplayVendorNumber($0) != 0x4D4D }
         var next: [Monitor] = []
@@ -174,10 +202,18 @@ final class DisplayController: ObservableObject {
             let mode = isIPad ? CGDisplayCopyDisplayMode(id).map { ModeChoice(mode: $0) }
                 : currentDisplayChoice(effective) ?? currentDisplayChoice(id)
             let screenName = NSScreen.screens.first { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id }?.localizedName
+            // Keep checking live state every poll. Rebuild capabilities on system
+            // notifications, manual refresh, state changes and every tenth poll.
+            let cached = old[uuid]
+            let reuse = periodic && tick % 30 != 0 && !isIPad && connected &&
+                cached?.displayID == id && cached?.connected == true &&
+                cached?.currentModeID == mode?.id && cached?.virtual == (virtuals[uuid] != nil) &&
+                cached?.modes.isEmpty == false
+            let modes = reuse ? (cached?.modes ?? []) : (isIPad ? sidecarDisplayModes(id) : displayModes(id))
             var monitor = Monitor(id: uuid, displayID: id, name: screenName ?? MMDisplayName(id), online: online,
                                   connected: connected, builtin: CGDisplayIsBuiltin(id) != 0,
                                   inches: hypot(size.width, size.height) / 25.4,
-                                  modes: isIPad ? sidecarDisplayModes(id) : displayModes(id), current: mode.map { $0.label } ?? "Chưa có tín hiệu",
+                                  modes: modes, current: mode.map { $0.label } ?? "Chưa có tín hiệu",
                                   currentModeID: mode?.id, hiDPI: mode.map { $0.pixelWidth > $0.width } ?? false)
             if let tablet = sidecar.devices.first(where: { $0.connected && $0.displayID == id }) {
                 monitor.name = tablet.name
@@ -218,7 +254,8 @@ final class DisplayController: ObservableObject {
             probing.remove(uuid)
             brightness.remove(uuid)
         }
-        monitors = next.sorted { $0.builtin != $1.builtin ? !$0.builtin : $0.id < $1.id }
+        let sorted = next.sorted { $0.builtin != $1.builtin ? !$0.builtin : $0.id < $1.id }
+        if !periodic || sorted != monitors { monitors = sorted }
         // Hotplug/WindowServer reconfiguration can reactivate an output after
         // a successful session disable. Reconcile only explicit off requests,
         // never physically missing outputs or the last remaining desktop.
@@ -317,9 +354,12 @@ final class DisplayController: ObservableObject {
         return true
     }
     func requestShortcutAccess() {
-        keys.start(requestPermission: true)
-        shortcutReady = keys.isRunning
-        if !shortcutReady, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(url) }
+        updateShortcutListener(requestPermission: true)
+        if !shortcutReady, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") { NSWorkspace.shared.open(url) }
+    }
+
+    func retryShortcutAccess() {
+        updateShortcutListener(retry: true)
     }
 
     private func snapshot(_ monitor: Monitor, reconnect: Bool = false) -> RecoveryRecord {
@@ -339,7 +379,7 @@ final class DisplayController: ObservableObject {
             if watchdog == nil, let executable = Bundle.main.executableURL {
                 let process = Process()
                 process.executableURL = executable
-                process.arguments = ["--watchdog", "\(getpid())", self.recoveryFileURL.path]
+                process.arguments = ["--watchdog", "\(getpid())"]
                 process.standardOutput = FileHandle.nullDevice
                 process.standardError = FileHandle.nullDevice
                 try process.run()
@@ -922,7 +962,7 @@ final class DisplayController: ObservableObject {
     }
     func shutdown() {
         let needsRecovery = !virtuals.isEmpty || !disabled.isEmpty || pendingTitle != nil
-        stopping = true; sidecar.stop(); timer?.invalidate(); keys.stop(); brightness.stop()
+        stopping = true; caffeine.stop(); sidecar.stop(); timer?.invalidate(); keys.stop(); brightness.stop()
         if !needsRecovery {
             // Native modes and a layout chosen in macOS are user settings.
             // A normal quit must not put an earlier main display back.

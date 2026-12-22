@@ -95,6 +95,7 @@ struct MonitorView: View {
                         if !model.builtins.isEmpty {
                             BuiltinDisplaySection(model: model, accent: accent)
                         }
+                        CaffeineView(caffeine: model.caffeine, language: model.appLanguage)
                         shortcutStrip
                     }
                     if settings { settingsPanel }
@@ -155,20 +156,37 @@ struct MonitorView: View {
     }
 
     private var shortcutStrip: some View {
+        VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 8) {
             Image(systemName: "sun.min").keyboardCap().accessibilityLabel(L("Phím giảm sáng"))
             Image(systemName: "sun.max.fill").keyboardCap().accessibilityLabel(L("Phím tăng sáng"))
             VStack(alignment: .leading, spacing: 2) {
                 Text(L("Giảm / tăng sáng")).font(.system(size: 12, weight: .medium))
-                Text(L(!model.shortcutsEnabled ? L("Đang tắt phím độ sáng") : model.shortcutReady ? model.shortcutFeedback ?? L("Đang nghe phím độ sáng ☀") : L("Cần quyền Trợ năng")))
+                Text(L(!model.shortcutsEnabled ? L("Đang tắt phím độ sáng") : model.shortcutReady ? model.shortcutFeedback ?? L("Đang nghe phím độ sáng ☀") : model.shortcutPermissionGranted ? L("Chưa mở được bộ nhận phím sáng") : L("Cần cấp quyền cho phím sáng")))
                     .font(.system(size: 10)).foregroundStyle(.secondary)
             }
             Spacer()
-            if !model.shortcutReady {
+            if model.shortcutsEnabled && !model.shortcutReady {
                 Button(L("Mở cài đặt")) { model.requestShortcutAccess() }.controlSize(.small)
             } else {
                 Image(systemName: model.shortcutsEnabled ? "checkmark.circle.fill" : "pause.circle").foregroundStyle(accent)
             }
+        }
+        if model.shortcutsEnabled && (!model.shortcutReady || model.showingShortcutHelp) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Bật phím sáng trên máy này")).font(.system(size: 12, weight: .semibold))
+                Text(L("Trong Quyền riêng tư & Bảo mật → Giám sát đầu vào (Input Monitoring), bật Mac Monitor. App chỉ xử lý phím sáng và không lưu nội dung bạn gõ."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(L("Bấm Thử lại hoặc mở lại app nếu cần. macOS có thể đồng thời chỉnh sáng màn hình tích hợp. Thanh trượt không cần quyền này."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(L("Thử lại")) { model.retryShortcutAccess() }
+                    if model.shortcutReady {
+                        Button(L("Ẩn hướng dẫn")) { model.showingShortcutHelp = false }
+                    }
+                }.controlSize(.small)
+            }.padding(12).background(accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        }
         }.padding(.horizontal, 3).padding(.top, 3)
     }
 
@@ -185,6 +203,7 @@ struct MonitorView: View {
             Text(L("Gỡ cấu hình HiDPI đã cài ở từng màn trước khi gỡ dịch vụ. Các chế độ HiDPI có sẵn và màn ảo không cần dịch vụ này."))
                 .font(.caption).foregroundStyle(.secondary)
             Text(L("PHÍM TẮT & KHÔI PHỤC")).font(.system(size: 10, weight: .semibold)).tracking(1).foregroundStyle(.secondary)
+            Button(L("Hướng dẫn cấp quyền phím sáng")) { model.showingShortcutHelp.toggle() }
             Toggle(L("Dùng phím độ sáng ☀"), isOn: $model.shortcutsEnabled).toggleStyle(.switch).controlSize(.small)
             Picker(L("Điều khiển"), selection: $model.shortcutTarget) {
                 Text(L("Màn hình có con trỏ chuột")).tag("pointer")

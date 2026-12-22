@@ -1,7 +1,13 @@
 import AppKit
 import CoreGraphics
 
-struct ModeChoice: Identifiable {
+struct ModeChoice: Identifiable, Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.width == rhs.width && lhs.height == rhs.height &&
+        lhs.pixelWidth == rhs.pixelWidth && lhs.pixelHeight == rhs.pixelHeight &&
+        lhs.refreshRate == rhs.refreshRate && (lhs.mode == nil) == (rhs.mode == nil)
+    }
+
     let mode: CGDisplayMode?
     let id: Int32
     let width, height, pixelWidth, pixelHeight: Int
@@ -58,7 +64,7 @@ struct RecoveryRecord: Codable {
     var builtin: Bool? = nil
 }
 
-struct Monitor: Identifiable {
+struct Monitor: Identifiable, Equatable {
     let id: String
     var displayID: CGDirectDisplayID
     var name: String
