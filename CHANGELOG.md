@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1-beta.5
+
+- Add a 5-minute to 8-hour Caffeine timer.
+- Use optional Input Monitoring for brightness keys and dismiss setup instructions on success.
+- Reduce redundant display queries and restrict recovery to the app’s own file.
+
+
+## 0.3.1-beta.4 — 2026-10-21
+
+- Add bilingual Accessibility recovery instructions and an explicit retry action for ad-hoc updates. Distinguish missing permission from a failed global key listener; recheck permission and throttle failed listener retries.
+
 ## 0.3.1-beta.3 — 2026-10-17
 
 - Show a bilingual closed-lid explanation directly below the built-in display switch when a blocked action is attempted. Keep the switch state unchanged and send no display-enable request.

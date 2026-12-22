@@ -4,13 +4,16 @@ A native macOS menu-bar app for software display disconnect/reconnect, brightnes
 
 [Tiếng Việt](README.md) · [Downloads](https://github.com/kidside/mac-monitor/releases) · [Installation](docs/INSTALL.md)
 
+
+**Caffeine** keeps your Mac and display awake for 5 minutes to 8 hours. Mac Monitor keeps running when the timer ends.
+
 ## Install
 
-**0.3.1-beta.3** supports **Apple Silicon** builds targeting **macOS 14+**. Physical testing has only covered M4 Pro on macOS 27.0.1; older versions are not yet verified.
+**0.3.1-beta.5** supports **Apple Silicon** builds targeting **macOS 14+**. Physical testing has only covered M4 Pro on macOS 27.0.1; older versions are not yet verified.
 
-Download `MacMonitor-0.3.1-beta.3-arm64.dmg`, open the disk image, move **Mac Monitor.app** into Applications and open it. Use its menu-bar icon. To enable native sun-symbol brightness keys, allow Mac Monitor in **System Settings → Privacy & Security → Accessibility**. Sliders do not need that permission.
+Download `MacMonitor-0.3.1-beta.5-arm64.dmg`, open the disk image, move **Mac Monitor.app** into Applications and open it. Use its menu-bar icon. To enable native sun-symbol brightness keys, allow Mac Monitor in **System Settings → Privacy & Security → Input Monitoring**. Sliders do not need that permission.
 
-This beta is **ad-hoc signed and not Apple notarized**. If macOS blocks it, only proceed if you trust the download, using [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445). Keep the app at a stable path. A new ad-hoc build may require renewed Accessibility permission.
+This beta is **ad-hoc signed and not Apple notarized**. If macOS blocks it, only proceed if you trust the download, using [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445). Keep the app at a stable path. A new ad-hoc build may require renewed Input Monitoring permission.
 
 For launch at login, add the installed app to **System Settings → General → Login Items & Extensions → Open at Login**.
 
@@ -85,7 +88,7 @@ In a notarized build, remove installed HiDPI configurations from each display be
 
 Select the visible **iPad** tab at the top for a separate iPad page; the main page remains focused on external monitors. The **Connect iPad** section lists nearby compatible iPads and existing Sidecar sessions. Select **Connect** or **Disconnect**; use the refresh button to discover devices again. Unlock the iPad and use the same Apple Account on both devices. Wireless Sidecar requires Wi-Fi, Bluetooth and Handoff; USB requires trusting the Mac on the iPad. Apple’s [Sidecar requirements](https://support.apple.com/en-us/102597) still apply.
 
-After connection, the iPad card in External displays reads the live modes provided by macOS and lets you select a resolution with 20-second confirmation/rollback. It does not create extra virtual HiDPI displays or add iPad brightness controls. It does not connect automatically on launch, replace another iPad session, or disconnect Sidecar on quit. Discovery and connections use a separate, unprivileged helper with timeouts; no Accessibility or administrator permission is needed for this feature. Sidecar uses Apple's device communication; the app does not implement its own screen streaming or require an iPad app.
+After connection, the iPad card in External displays reads the live modes provided by macOS and lets you select a resolution with 20-second confirmation/rollback. It does not create extra virtual HiDPI displays or add iPad brightness controls. It does not connect automatically on launch, replace another iPad session, or disconnect Sidecar on quit. Discovery and connections use a separate, unprivileged helper with timeouts; no Input Monitoring or administrator permission is needed for this feature. Sidecar uses Apple's device communication; the app does not implement its own screen streaming or require an iPad app.
 
 Connecting attempts to preserve existing main-display positions and virtual HiDPI mirrors while placing a newly connected iPad to the right. Screen arrangements remain adjustable in macOS. This uses the private SidecarCore framework and may stop working after OS changes. Physical iPad connection and multi-display coexistence still require testing before this feature is released.
 

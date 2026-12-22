@@ -6,15 +6,18 @@
 
 [English](README.en.md) · [Tải bản beta](https://github.com/kidside/mac-monitor/releases) · [Hướng dẫn cài đặt](docs/INSTALL.md)
 
+
+**Caffeine** giữ Mac và màn hình thức từ 5 phút đến 8 giờ. Hết giờ, Mac Monitor vẫn chạy.
+
 ## Cài đặt
 
-Phiên bản: **0.3.1-beta.3**, dành cho **Mac Apple Silicon**, macOS **14 trở lên**. Hiện mới thử thực tế trên M4 Pro với macOS 27.0.1; chưa xác nhận các phiên bản khác. Giao diện có tiếng Việt và tiếng Anh.
+Phiên bản: **0.3.1-beta.5**, dành cho **Mac Apple Silicon**, macOS **14 trở lên**. Hiện mới thử thực tế trên M4 Pro với macOS 27.0.1; chưa xác nhận các phiên bản khác. Giao diện có tiếng Việt và tiếng Anh.
 
-1. Tải `MacMonitor-0.3.1-beta.3-arm64.dmg` từ Releases, mở DMG và kéo **Mac Monitor.app** vào **Applications**.
+1. Tải `MacMonitor-0.3.1-beta.5-arm64.dmg` từ Releases, mở DMG và kéo **Mac Monitor.app** vào **Applications**.
 2. Mở ứng dụng, bấm biểu tượng màn hình trên menu bar.
-3. Muốn dùng phím tăng/giảm sáng toàn hệ thống: bật **Mac Monitor** trong **System Settings → Privacy & Security → Accessibility**. Thanh trượt vẫn dùng được khi chưa cấp quyền này.
+3. Muốn dùng phím tăng/giảm sáng toàn hệ thống: bật **Mac Monitor** trong **System Settings → Privacy & Security → Input Monitoring**. Thanh trượt vẫn dùng được khi chưa cấp quyền này.
 
-Bản beta được ký ad-hoc, **chưa được Apple notarize**. macOS có thể chặn lần mở đầu; nếu bạn tin nguồn tải, làm theo [hướng dẫn Open Anyway của Apple](https://support.apple.com/en-us/102445). Không cần tắt Gatekeeper. Bản ad-hoc mới có thể cần cấp lại quyền Trợ năng; nên giữ ứng dụng ở một đường dẫn cố định.
+Bản beta được ký ad-hoc, **chưa được Apple notarize**. macOS có thể chặn lần mở đầu; nếu bạn tin nguồn tải, làm theo [hướng dẫn Open Anyway của Apple](https://support.apple.com/en-us/102445). Không cần tắt Gatekeeper. Bản ad-hoc mới có thể cần cấp lại quyền Giám sát đầu vào; nên giữ ứng dụng ở một đường dẫn cố định.
 
 Để tự mở khi đăng nhập, thêm bản trong Applications vào **System Settings → General → Login Items & Extensions → Open at Login**.
 
@@ -61,7 +64,7 @@ Cần Mac Apple Silicon và Xcode Command Line Tools. Nếu chưa có, cài bằ
 open 'build/Mac Monitor.app'
 ```
 
-Không cần tải thêm thư viện: mã nguồn helper DDC đã có trong Vendor. Build thường ưu tiên chứng chỉ Apple Development sẵn có để giữ quyền Trợ năng ổn định. Nếu không có chứng chỉ, dùng chữ ký ad-hoc.
+Không cần tải thêm thư viện: mã nguồn helper DDC đã có trong Vendor. Build thường ưu tiên chứng chỉ Apple Development sẵn có để giữ quyền Giám sát đầu vào ổn định. Nếu không có chứng chỉ, dùng chữ ký ad-hoc.
 
 Để build riêng khi ứng dụng đang chạy:
 
@@ -80,7 +83,7 @@ Xem [quy trình phát hành](docs/RELEASING.md) và [hướng dẫn đóng góp]
 
 ## Dữ liệu và giấy phép
 
-Ứng dụng không có tài khoản, telemetry hay yêu cầu mạng. Cấu hình và dữ liệu khôi phục lưu cục bộ. Quyền Trợ năng dùng để nhận diện phím sáng, không ghi nội dung bạn gõ. Khi báo lỗi, không đăng nguyên bản chẩn đoán có số serial/UUID thiết bị.
+Ứng dụng không có tài khoản, telemetry hay yêu cầu mạng. Cấu hình và dữ liệu khôi phục lưu cục bộ. Quyền Giám sát đầu vào dùng để nhận diện phím sáng, không ghi nội dung bạn gõ. Khi báo lỗi, không đăng nguyên bản chẩn đoán có số serial/UUID thiết bị.
 
 Mã nguồn và icon: [MIT](LICENSE). Helper [m1ddc](https://github.com/waydabber/m1ddc) cũng dùng MIT; xem [Third-party notices](THIRD_PARTY_NOTICES.md).
 
@@ -103,7 +106,7 @@ Bấm **Đặt làm màn hình chính** trên thẻ màn đang kết nối, ho�
 
 ## Bảo mật và chẩn đoán
 
-Xem [chính sách bảo mật](SECURITY.md) và [kiểm tra trước phát hành](docs/SECURITY-CHECKS.md). Bản 0.3.1-beta.3 chuyển phần cài cấu hình hệ thống sang SMAppService/XPC. Dịch vụ mới chưa được kiểm tra cài/gỡ thực tế vì môi trường phát triển chưa có Developer ID/notarization; chưa quảng bá tính năng đó là sẵn sàng dùng trên bản tải ad-hoc.
+Xem [chính sách bảo mật](SECURITY.md) và [kiểm tra trước phát hành](docs/SECURITY-CHECKS.md). Bản 0.3.1-beta.5 chuyển phần cài cấu hình hệ thống sang SMAppService/XPC. Dịch vụ mới chưa được kiểm tra cài/gỡ thực tế vì môi trường phát triển chưa có Developer ID/notarization; chưa quảng bá tính năng đó là sẵn sàng dùng trên bản tải ad-hoc.
 
 `MacMonitor --diagnostics` xuất thông tin kiểm tra đã bỏ UUID/serial. Vẫn xem lại model màn và phiên bản hệ điều hành trước khi đăng công khai. `--diagnostics-private` chứa UUID, chỉ dùng cục bộ. `--trace-popover` gửi sự kiện đóng/mở vào OSLog; app không ghi tệp trace cố định trong `/tmp`.
 
@@ -113,7 +116,7 @@ Trước khi gỡ app, gỡ cấu hình HiDPI đã cài ở từng màn bằng b
 
 Mục **Kết nối iPad** hiển thị iPad tương thích ở gần và phiên Sidecar đang dùng. Bấm **Kết nối** hoặc **Ngắt kết nối**; nút tìm lại đọc lại danh sách. Mở khóa iPad, đăng nhập cùng tài khoản Apple. Kết nối không dây cần Wi-Fi, Bluetooth và Handoff; qua USB cần xác nhận tin cậy máy Mac trên iPad. Áp dụng [điều kiện Sidecar của Apple](https://support.apple.com/en-us/102597).
 
-Đọc các mức độ phân giải macOS cung cấp sau khi iPad kết nối và cho chỉnh trong thẻ iPad ở Màn hình ngoài, có xác nhận 20 giây để tự khôi phục. Không tạo màn ảo HiDPI riêng hay chỉnh sáng cho iPad. App không tự kết nối khi mở, không thay thế phiên iPad khác và không ngắt iPad khi thoát. Công cụ đi kèm chạy bằng quyền người dùng, có thời gian chờ; tính năng này không cần quyền Trợ năng hay quản trị. Sidecar tự xử lý truyền hình ảnh, không cần cài app riêng trên iPad.
+Đọc các mức độ phân giải macOS cung cấp sau khi iPad kết nối và cho chỉnh trong thẻ iPad ở Màn hình ngoài, có xác nhận 20 giây để tự khôi phục. Không tạo màn ảo HiDPI riêng hay chỉnh sáng cho iPad. App không tự kết nối khi mở, không thay thế phiên iPad khác và không ngắt iPad khi thoát. Công cụ đi kèm chạy bằng quyền người dùng, có thời gian chờ; tính năng này không cần quyền Giám sát đầu vào hay quản trị. Sidecar tự xử lý truyền hình ảnh, không cần cài app riêng trên iPad.
 
 Khi kết nối, app cố giữ màn hình chính, vị trí các màn đang dùng và quan hệ mirror HiDPI ảo, đặt iPad mới sang bên phải. Có thể chỉnh lại trong Cài đặt màn hình macOS. Cơ chế dùng SidecarCore riêng của macOS nên có thể thay đổi theo bản hệ điều hành. Cần thử kết nối iPad thật và phối hợp nhiều màn trước khi phát hành tính năng này.
 

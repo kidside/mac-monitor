@@ -8,7 +8,7 @@ Use the repository's **Security → Report a vulnerability** option if the maint
 
 ## Permissions and data
 
-- Accessibility is optional and used to intercept brightness keys. Sliders do not require it. Ordinary typing is passed through and is not recorded.
+- Input Monitoring is optional. The listen-only tap receives key-down and system-defined events, filters for brightness keys and never records typing or suppresses keystrokes. Turning off brightness keys removes the tap. Sliders work without this permission. The app does not request System & App Protection Override.
 - The app does not implement accounts, telemetry, analytics, remote control, or network requests. Preferences and display-recovery information stay local.
 - Default `--diagnostics` omits display UUIDs and serial numbers; review model names and OS details before sharing. `--diagnostics-private` contains UUIDs and must remain local.
 - Optional `--trace-popover` uses OSLog. There is no shared temporary trace file; logging is off unless explicitly requested at launch. Authorization data is never logged.
