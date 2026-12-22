@@ -84,3 +84,10 @@ codesign --verify --deep --strict "$BUILD_DIR/Mac Monitor.app"
 plutil -lint "$BUILD_DIR/Mac Monitor.app/Contents/Info.plist"
 xcrun swiftc -swift-version 5 -module-cache-path "$BUILD_DIR/cache" Sources/MacMonitor/BuiltinDisplayPolicy.swift Tests/BuiltinDisplayPolicyTests.swift -o "$BUILD_DIR/BuiltinDisplayPolicyTests"
 "$BUILD_DIR/BuiltinDisplayPolicyTests"
+xcrun swiftc -swift-version 5 -module-cache-path "$BUILD_DIR/cache" Sources/MacMonitor/CaffeineTimer.swift Tests/CaffeineTimerTests.swift -o "$BUILD_DIR/CaffeineTimerTests"
+"$BUILD_DIR/CaffeineTimerTests"
+# Stub the permission APIs to exercise denial without requesting real access.
+xcrun swiftc -swift-version 5 -module-cache-path "$BUILD_DIR/cache" \
+  Sources/MacMonitor/Keyboard.swift Sources/MacMonitor/BrightnessKeyInput.swift Sources/MacMonitor/Localization.swift \
+  Tests/BrightnessPermissionTests.swift -o "$BUILD_DIR/BrightnessPermissionTests"
+"$BUILD_DIR/BrightnessPermissionTests"

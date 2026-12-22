@@ -16,7 +16,7 @@ fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Library/LaunchDaemons" "$BUILD_DIR/cache"
 export CLANG_MODULE_CACHE_PATH="$BUILD_DIR/cache"
 
-# Accessibility permission is linked to the code-signing identity. Prefer a
+# Input Monitoring permission is linked to the code-signing identity. Prefer a
 # stable local Apple Development identity so a rebuild is still the same app
 # to macOS. A developer can override it for another machine; ad-hoc signing is
 # kept only as a no-identity fallback.
@@ -26,7 +26,7 @@ if [ -z "$SIGNING_IDENTITY" ]; then
 fi
 if [ -z "$SIGNING_IDENTITY" ]; then
   SIGNING_IDENTITY="-"
-  echo "Warning: no Apple Development identity found; using ad-hoc signing. Accessibility may need re-approval after rebuilding."
+  echo "Warning: no Apple Development identity found; using ad-hoc signing. Input Monitoring may need re-approval after rebuilding."
 else
   echo "Signing with: $SIGNING_IDENTITY"
 fi
