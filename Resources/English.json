@@ -20,7 +20,7 @@
   "Giảm / tăng sáng": "Brightness down / up",
   "Đang tắt phím độ sáng": "Brightness keys are off",
   "Đang nghe phím độ sáng ☀": "Listening for brightness keys ☀",
-  "Cần quyền Trợ năng": "Accessibility permission required",
+  "Cần cấp quyền cho phím sáng": "Brightness keys need permission",
   "Mở cài đặt": "Open settings",
   "PHÍM TẮT & KHÔI PHỤC": "SHORTCUTS & RECOVERY",
   "Dùng phím độ sáng ☀": "Use brightness keys ☀",
@@ -226,5 +226,18 @@
   "Chưa đọc được trạng thái nắp — tạm khóa điều khiển màn tích hợp.": "Lid state unavailable — built-in display controls are temporarily locked.",
   "MacBook đang gập nắp. Hãy mở nắp để điều khiển màn hình tích hợp.": "The MacBook lid is closed. Open the lid to control the built-in display.",
   "Chưa đọc được trạng thái nắp MacBook. Tạm thời không thể điều khiển màn hình tích hợp.": "The MacBook lid state is unavailable. Built-in display controls are temporarily unavailable.",
-  "Mở nắp MacBook để bật màn hình tích hợp.": "Open the MacBook lid to turn on the built-in display."
+  "Mở nắp MacBook để bật màn hình tích hợp.": "Open the MacBook lid to turn on the built-in display.",
+  "Chưa mở được bộ nhận phím sáng": "Brightness key listener unavailable",
+  "Bật phím sáng trên máy này": "Enable brightness keys on this Mac",
+  "Trong Quyền riêng tư & Bảo mật → Giám sát đầu vào (Input Monitoring), bật Mac Monitor. App chỉ xử lý phím sáng và không lưu nội dung bạn gõ.": "In Privacy & Security → Input Monitoring, enable Mac Monitor. The app only acts on brightness keys and does not record typing.",
+  "Bấm Thử lại hoặc mở lại app nếu cần. macOS có thể đồng thời chỉnh sáng màn hình tích hợp. Thanh trượt không cần quyền này.": "Click Retry or reopen the app if needed. macOS may also adjust the built-in display. Sliders work without this permission.",
+  "Thử lại": "Retry",
+  "Ẩn hướng dẫn": "Hide instructions",
+  "Hướng dẫn cấp quyền phím sáng": "Brightness key permission guide",
+  "Chưa mở được bộ nhận phím. Hãy kiểm tra hướng dẫn cấp quyền bên dưới.": "The key listener could not start. Follow the permission instructions below.",
+  "Giữ máy thức": "Keep awake",
+  "Thời gian còn lại": "Time remaining",
+  "Thời gian giữ thức": "Awake duration",
+  "Giữ máy và màn hình thức khi mở nắp. Hết giờ chỉ tắt Caffeine; Mac Monitor vẫn chạy. Không ngăn ngủ khi gập nắp.": "Keep the Mac and display awake with the lid open. When time expires, only Caffeine stops; Mac Monitor stays running. Does not prevent lid-close sleep.",
+  "Không bật được Caffeine. Hãy thử lại.": "Could not enable Caffeine. Please try again."
 }
