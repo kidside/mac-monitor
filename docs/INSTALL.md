@@ -1,14 +1,14 @@
 # Cài Mac Monitor / Install Mac Monitor
 
-Bản 0.3.1-beta.3 dành cho Mac Apple Silicon, yêu cầu macOS 14 trở lên; hiện chỉ thử thực tế trên M4 Pro, macOS 27.0.1. Giao diện tiếng Việt và tiếng Anh.
+Bản 0.3.1-beta.5 dành cho Mac Apple Silicon, yêu cầu macOS 14 trở lên; hiện chỉ thử thực tế trên M4 Pro, macOS 27.0.1. Giao diện tiếng Việt và tiếng Anh.
 
 1. Mở file DMG (hoặc giải nén ZIP) tải từ https://github.com/kidside/mac-monitor/releases.
 2. Kéo **Mac Monitor.app** vào **Applications**, rồi mở ứng dụng.
 3. Bấm biểu tượng màn hình trên menu bar.
-4. Muốn dùng phím có hình mặt trời: bật Mac Monitor ở **System Settings → Privacy & Security → Accessibility**. Không cần giữ Fn. F1/F2 thông thường không được dùng làm phím sáng.
+4. Muốn dùng phím có hình mặt trời: bật Mac Monitor ở **System Settings → Privacy & Security → Input Monitoring**. Không cần giữ Fn. F1/F2 thông thường không được dùng làm phím sáng.
 5. Muốn tự mở khi đăng nhập: thêm ứng dụng vào **General → Login Items & Extensions → Open at Login**.
 
-Bản beta này ký ad-hoc, chưa được Apple notarize. macOS có thể chặn khi mở lần đầu. Chỉ mở nếu tin nguồn tải, theo [hướng dẫn Open Anyway của Apple](https://support.apple.com/en-us/102445). Không tắt Gatekeeper. Bản ad-hoc khác có thể cần cấp lại quyền Trợ năng.
+Bản beta này ký ad-hoc, chưa được Apple notarize. macOS có thể chặn khi mở lần đầu. Chỉ mở nếu tin nguồn tải, theo [hướng dẫn Open Anyway của Apple](https://support.apple.com/en-us/102445). Không tắt Gatekeeper. Bản ad-hoc khác có thể cần cấp lại quyền Giám sát đầu vào.
 
 Thanh sáng có nhãn DDC là đèn nền thật. Nhãn phần mềm là lớp giảm sáng; 100% chỉ bỏ lớp này. “Giảm sáng thêm bằng phần mềm” kết hợp hai cách cho màn vẫn quá sáng ở mức thấp.
 
@@ -16,9 +16,9 @@ Công tắc tắt giữ màn hình ngắt cho đến khi bật lại. Khi đổi
 
 ## English
 
-Requires an Apple Silicon Mac and macOS 14+. Physically tested only on M4 Pro / macOS 27.0.1. Open the DMG (or extract the ZIP), then move the app into Applications and open it; controls are in the menu bar. Allow Accessibility for native brightness keys. Add the app to Open at Login if desired.
+Requires an Apple Silicon Mac and macOS 14+. Physically tested only on M4 Pro / macOS 27.0.1. Open the DMG (or extract the ZIP), then move the app into Applications and open it; controls are in the menu bar. Allow Input Monitoring for native brightness keys. Add the app to Open at Login if desired.
 
-This beta is ad-hoc signed, not Apple notarized. Only proceed if you trust the source, using Apple's linked Open Anyway instructions. A different ad-hoc build may need Accessibility approval again.
+This beta is ad-hoc signed, not Apple notarized. Only proceed if you trust the source, using Apple's linked Open Anyway instructions. A different ad-hoc build may need Input Monitoring approval again.
 
 DDC means physical backlight control. Software-only 100% removes dimming and cannot raise physical backlight. The off switch stays off until you reconnect. Confirm resolution/HiDPI changes within 20 seconds; use “Khôi phục tất cả” to attempt restoration. Private display APIs and untested hardware remain beta limitations.
 
@@ -62,3 +62,17 @@ iPad resolutions are limited to the modes advertised by macOS; some setups may e
 Nếu đã kiểm tra tài khoản Apple, mở khóa iPad và kết nối mà vẫn không thấy thiết bị, bấm **Khắc phục tìm iPad** ngay trong tab iPad. App tự làm mới dịch vụ tìm thiết bị của tài khoản hiện tại rồi tìm lại tối đa ba lượt; không cần chạy Terminal hay nhập mật khẩu quản trị. AirDrop/Handoff có thể gián đoạn trong chốc lát. Nếu vẫn chưa thấy, thử cắm USB và xem lại điều kiện Sidecar.
 
 If your iPad is still missing after checking the Apple Account, unlocking it and checking connectivity, click **Fix iPad discovery** in the iPad tab. The app restarts the current user's discovery service and retries up to three times. No Terminal or administrator password is needed. AirDrop/Handoff may pause briefly. If it still cannot find your iPad, try USB and review the Sidecar requirements.
+
+
+## Phím sáng sau khi cập nhật / Brightness keys after updating
+
+Bản ad-hoc hỗ trợ phím sáng sau khi người dùng cấp quyền Giám sát đầu vào trên từng máy. Nếu quyền đã bật nhưng phím không hoạt động sau cập nhật, xóa mục Mac Monitor cũ bằng nút − trong Giám sát đầu vào, thêm lại `/Applications/Mac Monitor.app` bằng nút + và bật quyền. Trong app chọn **Thử lại**; nếu cần, thoát app và mở lại từ Applications. Quyền không thể được cấp tự động bởi bộ cài.
+
+Ad-hoc releases support brightness keys after Input Monitoring permission is granted on each Mac. If an enabled entry stops working after an update, remove the old Mac Monitor entry with −, add `/Applications/Mac Monitor.app` with + and enable it. Click **Retry** in the app; if needed, quit and reopen it from Applications. The installer cannot grant this permission automatically.
+
+
+### Phím sáng · Brightness keys (39+)
+
+Nếu đã cấp quyền điều khiển toàn máy cho bản cũ, bạn có thể gỡ Mac Monitor khỏi System & App Protection Override. Bản này chỉ dùng Input Monitoring để nhận phím sáng. macOS vẫn xử lý phím nên màn hình tích hợp cũng có thể đổi độ sáng.
+
+If an older version had System & App Protection Override, you can remove Mac Monitor from that list. This version only uses Input Monitoring for brightness keys. macOS can still adjust the built-in screen at the same time.

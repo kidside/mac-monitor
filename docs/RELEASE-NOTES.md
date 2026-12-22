@@ -1,47 +1,15 @@
-## Mac Monitor 0.3.1
-
-Display controls directly from your macOS menu bar.
-
-### New in this version
-
-- **Closed-lid detection:** built-in display controls and reconnection respect the MacBook’s lid state.
-
-- **Built-in display controls:** disconnect and reconnect your Mac’s built-in screen from a dedicated section. Useful when working with an external monitor, including MacBooks whose removed screen is still detected by macOS.
-- **Automatic disconnection:** optionally disconnect the built-in screen when a physical external display is active. If the external display disappears, Mac Monitor attempts to reconnect the built-in screen.
-- **Manual control:** reconnecting the built-in screen or choosing Restore all pauses automatic disconnection.
-- **Installation guide:** English and Vietnamese first-launch instructions included in the DMG.
-
-### Features
-
-- HiDPI resolutions and virtual HiDPI scaling.
-- Software disconnect/reconnect for external displays, without unplugging cables.
-- Monitor brightness sliders and keyboard brightness controls.
-- Main-display selection and quick access to display arrangement.
-- Compatible iPad connection through Apple Sidecar and available resolution selection.
-- English and Vietnamese interface.
-
-For Apple Silicon Macs running macOS 14 or later. Free to use, with optional support through Ko-fi or MB Bank.
-
----
-
 ## Tiếng Việt
 
-### Mới trong phiên bản này
+- **Caffeine** giữ Mac và màn hình thức từ 5 phút đến 8 giờ. Kéo thanh trượt để hẹn giờ. Hết giờ, Mac Monitor vẫn chạy.
+- **Phím sáng** chỉ cần Input Monitoring. Bạn có thể gỡ quyền System & App Protection Override của bản cũ. Thanh trượt vẫn dùng được khi chưa cấp quyền.
+- Giảm số lần làm mới khi màn hình không thay đổi.
 
-- **Nhận biết nắp MacBook:** khi gập nắp, app không gửi lệnh bật lại màn tích hợp.
+Tải **MacMonitor-0.3.1-beta.5-arm64.dmg** cho Mac Apple Silicon chạy macOS 14 trở lên. [Gửi phản hồi](https://github.com/kidside/mac-monitor/issues).
 
-- **Điều khiển màn hình tích hợp:** ngắt và kết nối lại màn Mac ngay trong mục riêng. Hữu ích khi dùng màn ngoài, kể cả MacBook đã tháo màn nhưng macOS vẫn nhận màn tích hợp.
-- **Tự động ngắt:** tùy chọn ngắt màn tích hợp khi có màn ngoài vật lý hoạt động. Khi mất kết nối màn ngoài, app thử bật lại màn tích hợp.
-- **Chủ động điều khiển:** bật lại màn tích hợp hoặc chọn Khôi phục tất cả sẽ tạm dừng chế độ tự ngắt.
-- **Hướng dẫn cài đặt:** bổ sung hướng dẫn mở lần đầu bằng tiếng Việt và tiếng Anh trong DMG.
+## English
 
-### Tính năng
+- **Caffeine** keeps your Mac and display awake for 5 minutes to 8 hours. Set the timer with the slider. When it ends, Mac Monitor keeps running.
+- **Brightness keys** now use Input Monitoring. You can remove the previous System & App Protection Override permission. Sliders work without either permission.
+- Fewer background refreshes when your displays stay the same.
 
-- Chọn độ phân giải HiDPI và dùng HiDPI màn ảo.
-- Ngắt/kết nối lại màn ngoài bằng phần mềm, không cần rút dây.
-- Chỉnh độ sáng bằng thanh trượt hoặc phím sáng trên bàn phím.
-- Chọn màn hình chính và mở nhanh phần sắp xếp màn hình.
-- Kết nối iPad tương thích qua Apple Sidecar và chọn độ phân giải được hỗ trợ.
-- Giao diện tiếng Việt và tiếng Anh.
-
-Dành cho Mac Apple Silicon, macOS 14 trở lên. Sử dụng miễn phí, có tùy chọn ủng hộ qua Ko-fi hoặc MB Bank.
+Download **MacMonitor-0.3.1-beta.5-arm64.dmg** for Apple Silicon Macs running macOS 14 or later. [Share feedback](https://github.com/kidside/mac-monitor/issues).
