@@ -12,6 +12,14 @@ enum PolicyTests {
         // used to abort here rather than returning an unavailable display.
         precondition(resolveDisplay("FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF") == nil)
         precondition(resolveDisplay("missing-display", fallback: UInt32.max) == nil)
+        let original = monitor("panel")
+        var changed = original
+        precondition(original == changed)
+        changed.currentModeID = 42
+        precondition(original != changed)
+        changed = original
+        changed.connected = false
+        precondition(original != changed)
         let reading = try JSONDecoder().decode(BrightnessReading.self, from: Data("{\"current\":51,\"maximum\":100}".utf8))
         precondition(reading.normalized == 0.51)
         precondition(reading.matches(requested: 51, maximum: 100))
