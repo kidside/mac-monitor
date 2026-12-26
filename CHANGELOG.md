@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1-beta.7
+
+- Restore the display switch after reconnecting a disabled monitor when macOS reports an empty name. Let macOS place a reconnected display when no prior layout is available.
+
 ## 0.3.1-beta.6
 
 - Add optional Drop Shelf with shake and Option-D triggers, multiple pinned shelves and copy or move in Finder.

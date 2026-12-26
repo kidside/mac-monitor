@@ -10,9 +10,9 @@ A native macOS menu-bar app for software display disconnect/reconnect, brightnes
 
 ## Install
 
-**0.3.1-beta.6** supports **Apple Silicon** builds targeting **macOS 14+**. Physical testing has only covered M4 Pro on macOS 27.0.1; older versions are not yet verified.
+**0.3.1-beta.7** supports **Apple Silicon** builds targeting **macOS 14+**. Physical testing has only covered M4 Pro on macOS 27.0.1; older versions are not yet verified.
 
-Download `MacMonitor-0.3.1-beta.6-arm64.dmg`, open the disk image, move **Mac Monitor.app** into Applications and open it. Use its menu-bar icon. To enable native sun-symbol brightness keys, allow Mac Monitor in **System Settings → Privacy & Security → Input Monitoring**. Sliders do not need that permission.
+Download `MacMonitor-0.3.1-beta.7-arm64.dmg`, open the disk image, move **Mac Monitor.app** into Applications and open it. Use its menu-bar icon. To enable native sun-symbol brightness keys, allow Mac Monitor in **System Settings → Privacy & Security → Input Monitoring**. Sliders do not need that permission.
 
 This beta is **ad-hoc signed and not Apple notarized**. If macOS blocks it, only proceed if you trust the download, using [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445). Keep the app at a stable path. A new ad-hoc build may require renewed Input Monitoring permission.
 
