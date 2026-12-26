@@ -83,6 +83,16 @@ struct Monitor: Identifiable, Equatable {
     var panel: HiDPISize = HiDPISize(width: 2560, height: 1440)
 }
 
+struct CablePresence {
+    private var missingSince: [String: TimeInterval] = [:]
+    mutating func expired(_ uuid: String, missing: Bool, now: TimeInterval) -> Bool {
+        guard missing else { missingSince[uuid] = nil; return false }
+        if let start = missingSince[uuid] { return now - start >= 3 }
+        missingSince[uuid] = now
+        return false
+    }
+}
+
 enum DisplayPolicy {
     static func canDisconnect(_ id: String, monitors: [Monitor]) -> Bool {
         guard let target = monitors.first(where: { $0.id == id }), target.connected, !target.builtin else { return false }
@@ -91,6 +101,10 @@ enum DisplayPolicy {
     static func brightness(_ value: Double, minimum: Double = 0.05) -> Double { min(1, max(minimum, value)) }
     static func stableSerial(_ string: String) -> UInt32 {
         string.utf8.reduce(UInt32(2166136261)) { ($0 ^ UInt32($1)) &* 16777619 }
+    }
+    static func needsRateRestore(_ profile: ScreenProfile, width: Int, height: Int, pixels: Int, rate: Double) -> Bool {
+        profile.width == width && profile.height == height && profile.pixelWidth == pixels &&
+            profile.refresh > 0 && rate > 0 && abs(profile.refresh - rate) >= 0.1
     }
     static func matchingMode(_ profile: ScreenProfile, modes: [ModeChoice]) -> ModeChoice? {
         modes.filter { $0.width == profile.width && $0.height == profile.height && $0.pixelWidth == profile.pixelWidth }

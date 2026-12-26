@@ -66,3 +66,52 @@ enum DesktopPolicy {
         }
     }
 }
+
+extension DesktopPolicy {
+    // Rebuild touching edges in logical points, anchored at the main screen.
+    // Keep the original snapshot untouched for the confirmation rollback.
+    static func resized(_ records: [RecoveryRecord], target: String, size: CGSize) -> [RecoveryRecord] {
+        guard let index = records.firstIndex(where: { $0.uuid == target }),
+              let main = records.firstIndex(where: { $0.x == 0 && $0.y == 0 }),
+              size.width > 0, size.height > 0 else { return records }
+        let frames = records.compactMap { record -> CGRect? in
+            guard let p = record.modeProfile, p.width > 0, p.height > 0 else { return nil }
+            return CGRect(x: Int(record.x), y: Int(record.y), width: p.width, height: p.height)
+        }
+        guard frames.count == records.count, frames[index].size != size else { return records }
+        var next = frames
+        next[index].size = size
+        var queue = [main], seen: Set<Int> = [main]
+        var cursor = 0
+        while cursor < queue.count {
+            let i = queue[cursor]
+            cursor += 1
+            let a = frames[i], anchor = next[i]
+            for j in frames.indices where !seen.contains(j) {
+                let b = frames[j]
+                var f = next[j]
+                if (a.maxX == b.minX || a.minX == b.maxX) && a.maxY > b.minY && b.maxY > a.minY {
+                    f.origin.x = a.maxX == b.minX ? anchor.maxX : anchor.minX - f.width
+                    f.origin.y = anchor.minY + b.minY - a.minY
+                    if a.maxY == b.maxY && a.minY != b.minY || f.minY >= anchor.maxY { f.origin.y = anchor.maxY - f.height }
+                    if f.maxY <= anchor.minY { f.origin.y = anchor.minY }
+                } else if (a.maxY == b.minY || a.minY == b.maxY) && a.maxX > b.minX && b.maxX > a.minX {
+                    f.origin.y = a.maxY == b.minY ? anchor.maxY : anchor.minY - f.height
+                    f.origin.x = anchor.minX + b.minX - a.minX
+                    if a.maxX == b.maxX && a.minX != b.minX || f.minX >= anchor.maxX { f.origin.x = anchor.maxX - f.width }
+                    if f.maxX <= anchor.minX { f.origin.x = anchor.minX }
+                } else { continue }
+                next[j] = f
+                seen.insert(j)
+                queue.append(j)
+            }
+        }
+        var result = records
+        for i in next.indices {
+            guard !next[..<i].contains(where: { !$0.intersection(next[i]).isEmpty }),
+                  let x = Int32(exactly: next[i].minX), let y = Int32(exactly: next[i].minY) else { return records }
+            result[i] = relocated(records[i], x: x, y: y)
+        }
+        return result
+    }
+}

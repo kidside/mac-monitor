@@ -9,20 +9,18 @@ struct MonitorView: View {
     @ObservedObject var model: DisplayController
     var panelHeight: CGFloat = 680
     @ViewState private var settings = false
-    private var ipadPage: Bool {
-        get { model.showingIPad }
-        nonmutating set { model.showingIPad = newValue }
-    }
+    private var ipadPage: Bool { model.section == .ipad }
+    private var shelfPage: Bool { model.section == .shelf }
     private var connectedIPads: [SidecarDevice] { model.sidecar.devices.filter(\.connected) }
     private let accent = Color(red: 0.08, green: 0.49, blue: 0.52)
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 11) {
-                Image(systemName: model.showingSupport ? "heart" : "display.2").font(.system(size: 25, weight: .medium)).foregroundStyle(accent)
+                Image(systemName: model.showingSupport ? "heart" : shelfPage ? "tray.full" : "display.2").font(.system(size: 25, weight: .medium)).foregroundStyle(accent)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.showingSupport ? L("Ủng hộ tác giả") : ipadPage ? L("Kết nối iPad") : "Mac Monitor").font(.system(size: 19, weight: .semibold, design: .rounded))
-                    Text(model.showingSupport ? L("Ủng hộ hoàn toàn tự nguyện") : ipadPage ? L("Sử dụng iPad làm màn hình phụ") : L("\(model.external.filter(\.connected).count + connectedIPads.count) màn hình ngoài đang hoạt động"))
+                    Text(model.showingSupport ? L("Ủng hộ tác giả") : shelfPage ? "Drop Shelf" : ipadPage ? L("Kết nối iPad") : "Mac Monitor").font(.system(size: 19, weight: .semibold, design: .rounded))
+                    Text(model.showingSupport ? L("Ủng hộ hoàn toàn tự nguyện") : shelfPage ? L("Gom và kéo thả tệp giữa các ứng dụng") : ipadPage ? L("Sử dụng iPad làm màn hình phụ") : L("\(model.external.filter(\.connected).count + connectedIPads.count) màn hình ngoài đang hoạt động"))
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -32,16 +30,17 @@ struct MonitorView: View {
             }.padding(20)
             if !model.showingSupport {
             Picker(L("Chọn mục điều khiển"), selection: Binding(
-                get: { ipadPage },
+                get: { model.section },
                 set: { selected in
                     settings = false
-                    ipadPage = selected
-                    if selected { model.sidecar.refresh() }
+                    model.section = selected
+                    if selected == .ipad { model.sidecar.refresh() }
                 })) {
-                Label(L("Màn hình ngoài"), systemImage: "display.2").tag(false)
-                Label("iPad", systemImage: "ipad.landscape").tag(true)
+                Text(L("Màn hình")).tag(ControlTab.displays)
+                Text("iPad").tag(ControlTab.ipad)
+                Text("Drop Shelf").tag(ControlTab.shelf)
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
             .accessibilityLabel(L("Chọn mục điều khiển"))
             .padding(.horizontal, 16).padding(.bottom, 12)
             }
@@ -69,6 +68,8 @@ struct MonitorView: View {
                     }
                     if model.showingSupport {
                         SupportView(language: model.appLanguage)
+                    } else if shelfPage {
+                        ShelfSettings(manager: model.shelf, accent: accent)
                     } else if ipadPage {
                         SidecarSection(sidecar: model.sidecar, language: model.appLanguage, available: model.canChange, accent: accent)
                     } else {
@@ -101,10 +102,10 @@ struct MonitorView: View {
                     if settings { settingsPanel }
                 }.padding(16)
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            .id(model.showingSupport ? "support" : ipadPage ? "ipad" : "displays")
+            .id(model.showingSupport ? "support" : model.section.rawValue)
             .onAppear { if ipadPage { model.sidecar.refresh() } }
             Divider()
-            if !ipadPage && !model.showingSupport {
+            if model.section == .displays && !model.showingSupport {
                 Button {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension?arrangementSection"),
                        !NSWorkspace.shared.open(url) {
@@ -125,8 +126,8 @@ struct MonitorView: View {
                         Label(L("Quay lại"), systemImage: "chevron.left")
                     }
                     Spacer()
-                } else if ipadPage {
-                    Button { ipadPage = false; settings = false } label: {
+                } else if ipadPage || shelfPage {
+                    Button { model.section = .displays; settings = false } label: {
                         Label(L("Màn hình ngoài"), systemImage: "chevron.left")
                     }
                     Spacer()
@@ -234,6 +235,7 @@ struct MonitorCard: View {
     let accent: Color
     @ViewState private var expanded = false
     @ViewState private var selectedWidth = 1920
+    @ViewState private var nativeLabel = ""
     @ViewState private var selectedRate = 60.0
     @ViewState private var useVirtual = false
     @ViewState private var customWidth = ""
@@ -323,75 +325,76 @@ struct MonitorCard: View {
     private var resolutionControls: some View {
         let sizes = model.scalingSizes(monitor)
         let selected = sizes.min { abs($0.width - selectedWidth) < abs($1.width - selectedWidth) } ?? monitor.panel
-        let native = HiDPIScaling.bestMode(size: selected, refresh: selectedRate, modes: monitor.modes)
+        let native = monitor.modes.first { $0.label == nativeLabel } ?? monitor.modes.first { $0.id == monitor.currentModeID } ?? monitor.modes.first
         return VStack(alignment: .leading, spacing: 10) {
-            Text(L("Trông như \(selected.label)")).font(.system(size: 12, weight: .medium))
-            HStack {
-                Text(L("Chữ lớn")).font(.caption)
-                Slider(value: Binding(get: {
-                    Double(sizes.firstIndex(of: selected) ?? 0)
-                }, set: { index in
-                    let i = min(sizes.count - 1, max(0, Int(index.rounded())))
-                    if i >= 0 { selectedWidth = sizes[i].width }
-                }), in: 0...Double(max(1, sizes.count - 1)), step: 1)
-                    .accessibilityLabel(L("Kích thước giao diện \(monitor.name)"))
-                Text(L("Nhiều chỗ")).font(.caption)
-            }
-            HStack {
-                Picker(L("Kích thước"), selection: Binding(get: { selected.width }, set: { selectedWidth = $0 })) {
-                    ForEach(sizes) { size in Text(size.label).tag(size.width) }
-                }.labelsHidden().accessibilityLabel(L("Mức HiDPI \(monitor.name)"))
-                Picker("Hz", selection: $selectedRate) {
-                    ForEach(model.scalingRates(monitor), id: \.self) { rate in Text("\(Int(rate)) Hz").tag(rate) }
-                }.labelsHidden().frame(width: 85).accessibilityLabel(L("Tần số quét HiDPI \(monitor.name)"))
-            }
             Picker(L("Cách hiển thị"), selection: $useVirtual) {
                 Text(L("Trực tiếp")).tag(false)
                 Text(L("Màn ảo")).tag(true)
             }.pickerStyle(.segmented)
-            Text(useVirtual ? L("Dựng HiDPI 2× trên màn ảo rồi phản chiếu sang màn này.")
-                 : native.map { L("Có trực tiếp: \($0.label)") } ?? L("Mức này cần bổ sung vào macOS trước khi dùng trực tiếp."))
-                .font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Button(L("Áp dụng HiDPI")) { model.applyScaling(selected, refresh: selectedRate, virtual: useVirtual, monitor: monitor) }
-                .buttonStyle(.borderedProminent).tint(accent)
-                .disabled(!model.canChange || (useVirtual && !model.virtualSupported) || (!useVirtual && native == nil))
-            HStack {
-                TextField(L("Chiều rộng tùy chỉnh"), text: $customWidth).textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(L("Chiều rộng HiDPI tùy chỉnh \(monitor.name)"))
-                Button(L("Thêm")) {
-                    if let width = Int(customWidth) { model.addScalingWidth(width, monitor: monitor); selectedWidth = width }
-                    else { model.message = "Nhập chiều rộng bằng số, ví dụ 1808." }
-                }.disabled(!model.canChange)
-            }
-            Text(L("Chiều cao được tính theo tỉ lệ màn \(monitor.panel.label). HiDPI dựng hình ở \(selected.width * 2) × \(selected.height * 2); độ nét vẫn phụ thuộc điểm ảnh thật."))
-                .font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if monitor.virtual {
-                Label(L("Đang dùng màn ảo"), systemImage: "sparkle").font(.caption)
-                Button(L("Tắt màn ảo, về chế độ ban đầu")) { model.disableHiDPI(monitor) }.disabled(!model.canChange)
-            } else {
-                Button(model.overrideInstalled(monitor) ? L("Cập nhật các mức HiDPI trong macOS…") : L("Bổ sung các mức HiDPI vào macOS…")) {
-                    model.configureNativeScaling(monitor, enabled: true)
-                }.disabled(!model.canChange)
-                if model.overrideInstalled(monitor) {
-                    Button(L("Gỡ cấu hình HiDPI của Mac Monitor…")) { model.configureNativeScaling(monitor, enabled: false) }
-                        .disabled(!model.canChange)
-                }
-                Text(L("Dịch vụ cần bản phát hành đã được Apple xác nhận và quyền quản trị. Áp dụng cho các màn cùng mẫu, giữ bản sao để gỡ lại. macOS có thể cần kết nối lại màn hoặc khởi động lại."))
-                    .font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Menu {
-                    ForEach(monitor.modes) { choice in
-                        Button { model.selectMode(choice, for: monitor) } label: {
-                            if choice.id == monitor.currentModeID { Label(choice.label, systemImage: "checkmark") }
-                            else { Text(choice.label) }
+            if !useVirtual {
+                if let native {
+                    Picker(L("Độ phân giải & HiDPI"), selection: Binding(get: { native.label }, set: { nativeLabel = $0 })) {
+                        ForEach(monitor.modes, id: \.label) { mode in
+                            Text(mode.label).tag(mode.label)
                         }
+                    }.labelsHidden().frame(maxWidth: .infinity)
+                    Button(L("Áp dụng")) {
+                        if monitor.virtual {
+                            model.applyScaling(HiDPISize(width: native.width, height: native.height), refresh: native.refreshRate, virtual: false, monitor: monitor)
+                        } else { model.selectMode(native, for: monitor) }
+                    }.buttonStyle(.borderedProminent).tint(accent)
+                    .disabled(!model.canChange || (monitor.virtual && !native.hiDPI) || (!monitor.virtual && native.id == monitor.currentModeID))
+                } else {
+                    Text(L("Mức độ phân giải này không còn khả dụng. Hãy làm mới rồi chọn lại."))
+                }
+            } else {
+                HStack {
+                    Picker(L("Kích thước"), selection: Binding(get: { selected.width }, set: { selectedWidth = $0 })) {
+                        ForEach(sizes) { size in Text(size.label).tag(size.width) }
+                    }.labelsHidden().accessibilityLabel(L("Mức HiDPI \(monitor.name)"))
+                    Picker("Hz", selection: $selectedRate) {
+                        ForEach(model.scalingRates(monitor), id: \.self) { rate in Text("\(Int(rate)) Hz").tag(rate) }
+                    }.labelsHidden().frame(width: 85)
+                }
+                Text(L("Dựng HiDPI 2× trên màn ảo rồi phản chiếu sang màn này."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Button(L("Áp dụng HiDPI")) { model.applyScaling(selected, refresh: selectedRate, virtual: true, monitor: monitor) }
+                    .buttonStyle(.borderedProminent).tint(accent)
+                    .disabled(!model.canChange || !model.virtualSupported)
+            }
+            if monitor.virtual {
+                Button(L("Tắt màn ảo, về chế độ ban đầu")) { model.disableHiDPI(monitor) }.disabled(!model.canChange)
+            }
+            DisclosureGroup(L("Nâng cao")) {
+                HStack {
+                    TextField(L("Chiều rộng tùy chỉnh"), text: $customWidth).textFieldStyle(.roundedBorder)
+                        .accessibilityLabel(L("Chiều rộng HiDPI tùy chỉnh \(monitor.name)"))
+                    Button(L("Thêm")) {
+                        if let width = Int(customWidth) { model.addScalingWidth(width, monitor: monitor); selectedWidth = width; useVirtual = true }
+                        else { model.message = "Nhập chiều rộng bằng số, ví dụ 1808." }
+                    }.disabled(!model.canChange)
+                }
+                Text(L("Chiều cao được tính theo tỉ lệ màn \(monitor.panel.label). HiDPI dựng hình ở \(selected.width * 2) × \(selected.height * 2); độ nét vẫn phụ thuộc điểm ảnh thật."))
+                    .font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if !monitor.virtual {
+                    Button(model.overrideInstalled(monitor) ? L("Cập nhật các mức HiDPI trong macOS…") : L("Bổ sung các mức HiDPI vào macOS…")) {
+                        model.configureNativeScaling(monitor, enabled: true)
+                    }.disabled(!model.canChange)
+                    if model.overrideInstalled(monitor) {
+                        Button(L("Gỡ cấu hình HiDPI của Mac Monitor…")) { model.configureNativeScaling(monitor, enabled: false) }
+                            .disabled(!model.canChange)
                     }
-                } label: { Label(L("Tất cả chế độ có sẵn"), systemImage: "list.bullet") }.disabled(!model.canChange)
+                    Text(L("Dịch vụ cần bản phát hành đã được Apple xác nhận và quyền quản trị. Áp dụng cho các màn cùng mẫu, giữ bản sao để gỡ lại. macOS có thể cần kết nối lại màn hoặc khởi động lại."))
+                        .font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }.controlSize(.small)
         .onAppear {
             let current = model.scalingModes(monitor).first { $0.id == monitor.currentModeID }
             selectedWidth = current?.width ?? 1920
-            selectedRate = current?.refreshRate ?? model.scalingRates(monitor).first ?? 60
+            nativeLabel = current?.label ?? ""
+            let rates = model.scalingRates(monitor)
+            selectedRate = current.map { $0.refreshRate.rounded() }.flatMap { rates.contains($0) ? $0 : nil } ?? rates.first ?? 60
             useVirtual = monitor.virtual
         }
     }
