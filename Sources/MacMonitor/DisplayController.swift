@@ -213,7 +213,7 @@ final class DisplayController: ObservableObject {
                 cached?.currentModeID == mode?.id && cached?.virtual == (virtuals[uuid] != nil) &&
                 cached?.modes.isEmpty == false
             let modes = reuse ? (cached?.modes ?? []) : (isIPad ? sidecarDisplayModes(id) : displayModes(id))
-            var monitor = Monitor(id: uuid, displayID: id, name: screenName ?? MMDisplayName(id), online: online,
+            var monitor = Monitor(id: uuid, displayID: id, name: screenName.flatMap { $0.isEmpty ? nil : $0 } ?? MMDisplayName(id), online: online,
                                   connected: connected, builtin: CGDisplayIsBuiltin(id) != 0,
                                   inches: hypot(size.width, size.height) / 25.4,
                                   modes: modes, current: mode.map { $0.label } ?? "Chưa có tín hiệu",
@@ -234,11 +234,11 @@ final class DisplayController: ObservableObject {
             if let previous = old[uuid] {
                 // Disabled outputs may temporarily lose their name and physical
                 // size in CoreDisplay; keep the card's identity visible.
-                if !connected || monitor.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if monitor.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (!connected && monitor.name == "Màn hình ngoài") {
                     monitor.builtin = previous.builtin
                     monitor.name = previous.name
-                    monitor.inches = previous.inches
                 }
+                if !connected && monitor.inches <= 1 { monitor.inches = previous.inches }
                 monitor.brightness = previous.brightness
                 monitor.brightnessBackend = previous.brightnessBackend
                 if !previous.connected && connected { probing.remove(uuid) }
@@ -634,7 +634,11 @@ final class DisplayController: ObservableObject {
         configuration.displayID = id
         configuration.reconnect = true
         let others = survivingDisplays(excluding: id)
-        let layout = (disabledLayouts[monitor.id] ?? [configuration]).map { saved -> RecoveryRecord in
+        // On a cold reconnect there is no reliable previous desktop origin.
+        // Let macOS place the display rather than forcing an offline (0,0).
+        let fallback = !monitor.builtin && disabledConfigurations[monitor.id] == nil && originals[monitor.id] == nil
+            ? [] : [configuration]
+        let layout = (disabledLayouts[monitor.id] ?? fallback).map { saved -> RecoveryRecord in
             guard let other = others.first(where: { $0.id == saved.uuid }) else { return saved }
             return DesktopPolicy.relocated(snapshot(other), x: saved.x, y: saved.y)
         }
@@ -669,13 +673,15 @@ final class DisplayController: ObservableObject {
                 // their saved placement without enabling any other off output.
                 let activeLayout = layout.filter { $0.uuid == monitor.id ||
                     resolveDisplay($0.uuid, fallback: $0.displayID).map { CGDisplayIsActive($0) != 0 } == true }
-                let restored = restoreRecords(activeLayout)
+                let restored = activeLayout.isEmpty || restoreRecords(activeLayout)
                 self.finishReconnect(monitor, restoreSaved: restoreSaved, layout: layout,
                     applyConfiguration: false, configurationRestored: restored, attempts: 12)
                 return
             }
             self.refresh()
-            guard !applyConfiguration, let current = self.monitors.first(where: { $0.id == monitor.id }), current.connected else {
+            guard !applyConfiguration, let current = self.monitors.first(where: {
+                $0.id == monitor.id || (monitor.id == "display-\(monitor.displayID)" && $0.displayID == monitor.displayID && $0.name == monitor.name)
+            }), current.connected else {
                 if attempts > 1 {
                     self.finishReconnect(monitor, restoreSaved: restoreSaved, layout: layout,
                         applyConfiguration: applyConfiguration, configurationRestored: configurationRestored, attempts: attempts - 1)
