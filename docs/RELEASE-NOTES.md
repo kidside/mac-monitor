@@ -1,15 +1,15 @@
 ## Tiếng Việt
 
-- **Caffeine** giữ Mac và màn hình thức từ 5 phút đến 8 giờ. Kéo thanh trượt để hẹn giờ. Hết giờ, Mac Monitor vẫn chạy.
-- **Phím sáng** chỉ cần Input Monitoring. Bạn có thể gỡ quyền System & App Protection Override của bản cũ. Thanh trượt vẫn dùng được khi chưa cấp quyền.
-- Giảm số lần làm mới khi màn hình không thay đổi.
+- **Drop Shelf** gom tệp, thư mục, ảnh, liên kết và văn bản vào khay nổi. Bật trong tab **Drop Shelf**, rồi lắc chuột khi kéo tệp hoặc nhấn **⌥ D** để mở khay tại con trỏ.
+- Kéo từng mục hoặc cả nhóm để sao chép. Đánh dấu **Cắt** để di chuyển tệp trong Finder. Có thể ghim khay và mở nhiều khay trên các màn hình khác nhau.
+- **Màn hình** gộp độ phân giải, HiDPI và Hz vào một danh sách. Cải thiện việc giữ bố cục và tần số quét khi đổi cấu hình. Tự ẩn màn đã rút cáp.
 
-Tải **MacMonitor-0.3.1-beta.5-arm64.dmg** cho Mac Apple Silicon chạy macOS 14 trở lên. [Gửi phản hồi](https://github.com/kidside/mac-monitor/issues).
+Tải **MacMonitor-0.3.1-beta.6-arm64.dmg** cho Mac Apple Silicon chạy macOS 14 trở lên. [Gửi phản hồi](https://github.com/kidside/mac-monitor/issues).
 
 ## English
 
-- **Caffeine** keeps your Mac and display awake for 5 minutes to 8 hours. Set the timer with the slider. When it ends, Mac Monitor keeps running.
-- **Brightness keys** now use Input Monitoring. You can remove the previous System & App Protection Override permission. Sliders work without either permission.
-- Fewer background refreshes when your displays stay the same.
+- **Drop Shelf** collects files, folders, images, links and text in a floating shelf. Enable it in the **Drop Shelf** tab, then shake the pointer while dragging a file or press **⌥ D** to open a shelf at the pointer.
+- Drag one item or the whole group to copy. Check **Move** to move files in Finder. Pin a shelf or open multiple shelves across displays.
+- **Displays** now combines resolution, HiDPI and refresh rate in one list. Improved layout and refresh rate retention when changing displays. Unplugged displays disappear automatically.
 
-Download **MacMonitor-0.3.1-beta.5-arm64.dmg** for Apple Silicon Macs running macOS 14 or later. [Share feedback](https://github.com/kidside/mac-monitor/issues).
+Download **MacMonitor-0.3.1-beta.6-arm64.dmg** for Apple Silicon Macs running macOS 14 or later. [Share feedback](https://github.com/kidside/mac-monitor/issues).

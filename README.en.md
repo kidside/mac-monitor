@@ -4,14 +4,15 @@ A native macOS menu-bar app for software display disconnect/reconnect, brightnes
 
 [Tiếng Việt](README.md) · [Downloads](https://github.com/kidside/mac-monitor/releases) · [Installation](docs/INSTALL.md)
 
+**Drop Shelf** collects files, folders, images, links and text in a floating shelf. Enable the **Drop Shelf** tab, then press **⌥ D** or shake the pointer while dragging a file. Drag one item or a group to copy. Check **Move** to move files in Finder.
 
 **Caffeine** keeps your Mac and display awake for 5 minutes to 8 hours. Mac Monitor keeps running when the timer ends.
 
 ## Install
 
-**0.3.1-beta.5** supports **Apple Silicon** builds targeting **macOS 14+**. Physical testing has only covered M4 Pro on macOS 27.0.1; older versions are not yet verified.
+**0.3.1-beta.6** supports **Apple Silicon** builds targeting **macOS 14+**. Physical testing has only covered M4 Pro on macOS 27.0.1; older versions are not yet verified.
 
-Download `MacMonitor-0.3.1-beta.5-arm64.dmg`, open the disk image, move **Mac Monitor.app** into Applications and open it. Use its menu-bar icon. To enable native sun-symbol brightness keys, allow Mac Monitor in **System Settings → Privacy & Security → Input Monitoring**. Sliders do not need that permission.
+Download `MacMonitor-0.3.1-beta.6-arm64.dmg`, open the disk image, move **Mac Monitor.app** into Applications and open it. Use its menu-bar icon. To enable native sun-symbol brightness keys, allow Mac Monitor in **System Settings → Privacy & Security → Input Monitoring**. Sliders do not need that permission.
 
 This beta is **ad-hoc signed and not Apple notarized**. If macOS blocks it, only proceed if you trust the download, using [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445). Keep the app at a stable path. A new ad-hoc build may require renewed Input Monitoring permission.
 
@@ -65,7 +66,7 @@ Source and icon assets are [MIT licensed](LICENSE). The modified m1ddc helper re
 
 ## Extended HiDPI
 
-Choose desktop size, refresh rate and native/virtual rendering in each display card. The size slider previews; Apply commits with a 20-second rollback. Custom widths preserve the panel aspect ratio. Native scaling overrides use an SMAppService daemon with mutually authenticated XPC and per-operation administrator authorization, preserve existing overrides and retain exact backups. This requires a Developer ID signed, notarized release and service approval in Login Items & Extensions. Ad-hoc builds reject system configuration installation/removal; existing HiDPI modes and virtual displays remain available. The new service still needs installation/removal testing with a notarized build before this feature can be advertised as ready. They affect all displays with the same vendor/product IDs and can require a reconnect/reboot. Removal refuses to overwrite foreign changes. SIP remains enabled.
+Under **Resolution & HiDPI → Native**, select the resolution, scaling and refresh rate in one menu. Click **Apply** and confirm within 20 seconds. If your preferred HiDPI mode is missing, try **Virtual**. Custom widths preserve the panel aspect ratio. Native scaling overrides use an SMAppService daemon with mutually authenticated XPC and per-operation administrator authorization, preserve existing overrides and retain exact backups. This requires a Developer ID signed, notarized release and service approval in Login Items & Extensions. Ad-hoc builds reject system configuration installation/removal; existing HiDPI modes and virtual displays remain available. The new service still needs installation/removal testing with a notarized build before this feature can be advertised as ready. They affect all displays with the same vendor/product IDs and can require a reconnect/reboot. Removal refuses to overwrite foreign changes. SIP remains enabled.
 
 Virtual resizing retains the previous surface until confirmation and validates 2x backing dimensions. Mirroring is supported; streaming is not implemented. Custom 1808×1017 and 2048×1152 modes at 75 Hz were physically tested on VU241Q. Newly installed native override modes still need verification after macOS loads them; support is not guaranteed for every monitor or OS. Brightness remains read-only on launch.
 

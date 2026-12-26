@@ -8,7 +8,8 @@ final class DisplayController: ObservableObject {
             NotificationCenter.default.post(name: Notification.Name("MacMonitorLanguageChanged"), object: nil)
         }
     }
-    @Published var showingIPad = false
+    @Published var section = ControlTab.displays
+    let shelf = ShelfManager()
     @Published var showingSupport = false
     @Published var monitors: [Monitor] = []
     @Published var message: String?
@@ -74,6 +75,7 @@ final class DisplayController: ObservableObject {
     private var virtualLayouts: [String: [RecoveryRecord]] = [:]
     private var virtuals: [String: MMVirtualScreen] = [:]
     private var originals: [String: RecoveryRecord] = [:]
+    private var cables = CablePresence()
     private var disabled = Set<String>()
     private var disabledConfigurations: [String: RecoveryRecord] = [:]
     private var disabledLayouts: [String: [RecoveryRecord]] = [:]
@@ -151,6 +153,7 @@ final class DisplayController: ObservableObject {
     }
 
     func start() {
+        shelf.start()
         if NSEvent.modifierFlags.contains(.shift) { builtinAutoSuspended = true }
         // Recovery is not a saved layout preference. An old recovery file must
         // never overwrite active desktops or another app's mirror configuration.
@@ -227,6 +230,7 @@ final class DisplayController: ObservableObject {
             else if let largest = monitor.modes.filter({ !$0.hiDPI }).max(by: { $0.width * $0.height < $1.width * $1.height }) {
                 monitor.panel = HiDPISize(width: largest.width, height: largest.height)
             }
+            if !online && !monitor.builtin && old[uuid] == nil && MMExternalPortEmpty(id) { continue }
             if let previous = old[uuid] {
                 // Disabled outputs may temporarily lose their name and physical
                 // size in CoreDisplay; keep the card's identity visible.
@@ -242,8 +246,36 @@ final class DisplayController: ObservableObject {
             if !connected && monitor.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
             next.append(monitor)
         }
-        // Keep only software-disabled outputs. Physically disconnected displays
-        // should disappear from the menu instead of becoming empty cards.
+        // A disabled display may disappear from CoreDisplay while the cable
+        // stays attached. Distinguish that from a stable empty framebuffer.
+        if !busy && pendingTitle == nil {
+            var removed = Set<String>()
+            let now = ProcessInfo.processInfo.systemUptime
+            for (uuid, previous) in old where !previous.builtin {
+                let current = next.first { $0.id == uuid }
+                let id = current?.displayID ?? previous.displayID
+                let missing = current?.online != true && !sidecar.displayIDs.contains(id) &&
+                    (MMExternalPortEmpty(id) || (!ids.isEmpty && !ids.contains(id)) ||
+                     next.contains { $0.displayID == id && $0.id != uuid && $0.connected })
+                if cables.expired(uuid, missing: missing, now: now) { removed.insert(uuid) }
+            }
+            if !removed.isEmpty {
+                next.removeAll { removed.contains($0.id) }
+                for uuid in removed {
+                    disabled.remove(uuid)
+                    disabledConfigurations[uuid] = nil
+                    disabledLayouts[uuid] = nil
+                    disconnectRetries[uuid] = nil
+                    originals[uuid] = nil
+                    _ = cables.expired(uuid, missing: false, now: now)
+                }
+                disabledLayouts = disabledLayouts.mapValues { $0.filter { !removed.contains($0.uuid) } }
+                if watchdog != nil {
+                    try? JSONEncoder().encode(Array(originals.values)).write(to: recoveryFileURL, options: .atomic)
+                }
+            }
+        }
+        // Keep the switch available while the external display is still attached.
         for (uuid, previous) in old where !next.contains(where: { $0.id == uuid }) && disabled.contains(uuid) {
             var remembered = previous
             remembered.connected = false; remembered.online = false
@@ -279,6 +311,27 @@ final class DisplayController: ObservableObject {
         }
     }
 
+    private func survivingDisplays(excluding target: CGDirectDisplayID) -> [Monitor] {
+        usableExternal.filter { $0.displayID != target && CGDisplayIsInMirrorSet($0.displayID) == 0 &&
+            CGDisplayMirrorsDisplay($0.displayID) == 0 && !sidecar.displayIDs.contains($0.displayID) }
+    }
+
+    // One bounded correction if WindowServer ignored the mode in the first commit.
+    // Never substitute a different resolution, scale or nearest refresh rate.
+    private func checkSurvivors(_ saved: [RecoveryRecord], excluding target: CGDirectDisplayID) {
+        let live = survivingDisplays(excluding: target)
+        for record in saved {
+            guard let id = record.displayID, let profile = record.modeProfile,
+                  live.contains(where: { $0.displayID == id && $0.id == record.uuid }),
+                  displayUUID(id) == record.uuid, let current = CGDisplayCopyDisplayMode(id),
+                  DisplayPolicy.needsRateRestore(profile, width: current.width, height: current.height,
+                      pixels: current.pixelWidth, rate: current.refreshRate),
+                  let mode = DisplayPolicy.matchingMode(profile, modes: displayModes(id)),
+                  abs(mode.refreshRate - profile.refresh) < 0.1 else { continue }
+            _ = mode.apply(to: id)
+        }
+    }
+
     @discardableResult private func maintainDisconnectedDisplay() -> Bool {
         guard canChange, let monitor = monitors.first(where: { disabled.contains($0.id) && $0.connected && (!$0.builtin || MMLidState() == 0) }),
               (monitor.builtin ? canToggleBuiltin(monitor) : DisplayPolicy.canDisconnect(monitor.id, monitors: monitors)) else { return false }
@@ -295,7 +348,8 @@ final class DisplayController: ObservableObject {
         busy = true
         let generation = operationGeneration
         onDisplayConfigurationWillChange?()
-        let result = MMSetEnabled(monitor.displayID, false)
+        let kept = survivingDisplays(excluding: monitor.displayID).map { snapshot($0) }
+        let result = MMSetEnabledKeepingModes(monitor.displayID, false, kept.compactMap { $0.displayID.map { NSNumber(value: $0) } })
         guard result == .success else {
             busy = false; disabled.remove(monitor.id)
             message = "macOS đã bật lại \(monitor.name) và chưa ngắt lại được. Bạn có thể thử lại công tắc."
@@ -304,6 +358,7 @@ final class DisplayController: ObservableObject {
         brightness.remove(monitor.id)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             guard let self, !self.stopping, self.operationGeneration == generation else { return }
+            if CGDisplayIsActive(monitor.displayID) == 0 { self.checkSurvivors(kept, excluding: monitor.displayID) }
             self.busy = false
             self.refresh()
         }
@@ -527,29 +582,43 @@ final class DisplayController: ObservableObject {
             let layout = monitors.filter(\.connected).map { snapshot($0, reconnect: $0.id == monitor.id) }
             busy = true
             onDisplayConfigurationWillChange?()
-            let result = MMSetEnabled(monitor.displayID, false)
+            let kept = survivingDisplays(excluding: monitor.displayID)
+            let result = MMSetEnabledKeepingModes(monitor.displayID, false, kept.map { NSNumber(value: $0.displayID) })
             guard result == .success else { error("Ngắt kết nối", result); return }
             disabled.insert(monitor.id)
             disconnectRetries.removeValue(forKey: monitor.id)
             disabledConfigurations[monitor.id] = configuration
             disabledLayouts[monitor.id] = layout
             brightness.remove(monitor.id)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                guard let self, !self.stopping else { return }
-                self.busy = false; self.refresh()
-                if self.monitors.first(where: { $0.id == monitor.id })?.connected == true {
-                    self.disabled.remove(monitor.id)
-                    self.disabledConfigurations.removeValue(forKey: monitor.id)
-                    self.disabledLayouts.removeValue(forKey: monitor.id)
-                    self.message = "macOS chưa ngắt màn hình này. Chức năng có thể chưa tương thích với kết nối hiện tại."
-                    return
-                }
-                // The switch is an explicit off request. Keep the display off
-                // until the user reconnects it; only mode/HiDPI changes need
-                // a timed confirmation to recover from an unreadable image.
-                self.message = "Đã ngắt \(monitor.name). Bật lại bằng công tắc hoặc Khôi phục tất cả."
-            }
+            verifyDisconnect(monitor, generation: operationGeneration)
         } else { reconnect(monitor, restoreSaved: true) }
+    }
+
+    private func verifyDisconnect(_ monitor: Monitor, generation: Int, remaining: Int = 6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (remaining == 6 ? 0.8 : 0.25)) { [weak self] in
+            guard let self, !self.stopping, self.operationGeneration == generation else { return }
+            // Keep reconciliation paused while WindowServer publishes the change.
+            // Otherwise refresh can issue a second disable and then discard its state.
+            let id = monitor.displayID
+            if remaining > 0 && CGDisplayIsOnline(id) != 0 &&
+                (CGDisplayIsActive(id) != 0 || CGDisplayMirrorsDisplay(id) != 0) {
+                self.verifyDisconnect(monitor, generation: generation, remaining: remaining - 1)
+                return
+            }
+            if CGDisplayIsActive(id) == 0 {
+                self.checkSurvivors(self.disabledLayouts[monitor.id] ?? [], excluding: id)
+            }
+            self.refresh()
+            self.busy = false
+            if self.monitors.first(where: { $0.id == monitor.id })?.connected == true {
+                self.disabled.remove(monitor.id)
+                self.disabledConfigurations.removeValue(forKey: monitor.id)
+                self.disabledLayouts.removeValue(forKey: monitor.id)
+                self.message = "macOS chưa ngắt màn hình này. Chức năng có thể chưa tương thích với kết nối hiện tại."
+                return
+            }
+            self.message = "Đã ngắt \(monitor.name). Bật lại bằng công tắc hoặc Khôi phục tất cả."
+        }
     }
 
     private func reconnect(_ monitor: Monitor, restoreSaved: Bool) {
@@ -564,7 +633,11 @@ final class DisplayController: ObservableObject {
         var configuration = disabledConfigurations[monitor.id] ?? originals[monitor.id] ?? snapshot(monitor)
         configuration.displayID = id
         configuration.reconnect = true
-        let layout = disabledLayouts[monitor.id] ?? [configuration]
+        let others = survivingDisplays(excluding: id)
+        let layout = (disabledLayouts[monitor.id] ?? [configuration]).map { saved -> RecoveryRecord in
+            guard let other = others.first(where: { $0.id == saved.uuid }) else { return saved }
+            return DesktopPolicy.relocated(snapshot(other), x: saved.x, y: saved.y)
+        }
         enableForReconnect(monitor, displayID: id, restoreSaved: restoreSaved, layout: layout, attempts: 16)
     }
 
@@ -572,7 +645,7 @@ final class DisplayController: ObservableObject {
                                     restoreSaved: Bool, layout: [RecoveryRecord], attempts: Int) {
         guard !stopping else { return }
         guard !monitor.builtin || MMLidState() == 0 else { busy = false; return }
-        let result = MMSetEnabled(id, true)
+        let result = MMSetEnabledKeepingModes(id, true, survivingDisplays(excluding: id).map { NSNumber(value: $0.displayID) })
         if result == .success || CGDisplayIsActive(id) != 0 {
             finishReconnect(monitor, restoreSaved: restoreSaved, layout: layout, applyConfiguration: true, attempts: 12)
         } else if attempts > 1 {
@@ -664,8 +737,10 @@ final class DisplayController: ObservableObject {
                 _ = restoreRecords([previous]); self.busy = false; self.refresh()
                 self.message = "macOS chưa áp dụng đúng độ phân giải hoặc Hz. Đã trả về cấu hình trước."; return
             }
-            guard applyDisplayLayout(previousLayout, substitutions: self.layoutSubstitutions()),
-                  displayLayoutMatches(previousLayout, substitutions: self.layoutSubstitutions()) else {
+            let layout = DesktopPolicy.resized(previousLayout, target: monitor.id, size: CGDisplayBounds(monitor.displayID).size)
+            let subs = self.layoutSubstitutions()
+            guard displayLayoutMatches(layout, substitutions: subs) ||
+                  (applyDisplayLayout(layout, substitutions: subs) && displayLayoutMatches(layout, substitutions: subs)) else {
                 _ = restoreRecords([previous]); _ = applyDisplayLayout(previousLayout, substitutions: self.layoutSubstitutions())
                 self.busy = false; self.refresh()
                 self.message = "macOS chưa giữ đúng vị trí màn hình. Đã quay lại bố cục trước."; return
@@ -771,9 +846,11 @@ final class DisplayController: ObservableObject {
     private func snapshotLayout() -> [RecoveryRecord] {
         monitors.filter(\.connected).map { monitor in
             let effective = virtuals[monitor.id]?.displayID ?? monitor.displayID
-            let origin = CGDisplayBounds(effective).origin
+            let bounds = CGDisplayBounds(effective)
+            let origin = bounds.origin
+            let dimensions = ScreenProfile(width: Int(bounds.width), height: Int(bounds.height), virtual: monitor.virtual, pixelWidth: 0, refresh: 0)
             return RecoveryRecord(uuid: monitor.id, displayID: monitor.displayID, modeID: nil,
-                                  x: Int32(origin.x), y: Int32(origin.y), reconnect: false)
+                                  x: Int32(origin.x), y: Int32(origin.y), reconnect: false, modeProfile: dimensions)
         }
     }
     private func layoutSubstitutions() -> [String: CGDirectDisplayID] {
@@ -853,12 +930,13 @@ final class DisplayController: ObservableObject {
                 else { self.restoreVirtual(monitor, previous: previous); self.message = "macOS chưa cung cấp chế độ HiDPI yêu cầu. Đã quay về cấu hình cũ." }
                 return
             }
+            let layout = DesktopPolicy.resized(previous.layout, target: monitor.id, size: CGSize(width: width, height: height))
             var config: CGDisplayConfigRef?
             var result = CGBeginDisplayConfiguration(&config)
             if result == .success, let config {
                 result = wanted.configure(config, display: virtual.displayID)
                 if result == .success { result = CGConfigureDisplayMirrorOfDisplay(config, monitor.displayID, virtual.displayID) }
-                if result == .success { result = configureDisplayLayout(previous.layout, substitutions: self.layoutSubstitutions(), config: config) }
+                if result == .success { result = configureDisplayLayout(layout, substitutions: self.layoutSubstitutions(), config: config) }
                 if result == .success { result = CGCompleteDisplayConfiguration(config, .forSession) }
                 else { CGCancelDisplayConfiguration(config) }
             }
@@ -877,8 +955,8 @@ final class DisplayController: ObservableObject {
                 // WindowServer can normalize origins during the mirror
                 // transaction. Reapply all origins once the topology settles.
                 let substitutions = self.layoutSubstitutions()
-                guard applyDisplayLayout(previous.layout, substitutions: substitutions),
-                      displayLayoutMatches(previous.layout, substitutions: substitutions) else {
+                guard applyDisplayLayout(layout, substitutions: substitutions),
+                      displayLayoutMatches(layout, substitutions: substitutions) else {
                     self.restoreVirtual(monitor, previous: previous)
                     self.message = "macOS chưa giữ đúng vị trí màn hình. Đã quay lại bố cục trước."; return
                 }
@@ -888,7 +966,6 @@ final class DisplayController: ObservableObject {
                 }, commit: { [weak self] in
                     self?.saveProfile(ScreenProfile(width: width, height: height, virtual: true, pixelWidth: width * 2, refresh: current?.refreshRate ?? wanted.refreshRate), id: monitor.id)
                     guard let self else { return }
-                    let layout = previous.layout
                     let oldID = previous.virtual?.displayID
                     self.busy = true
                     self.waitForVirtualRemoval(oldID.map { [$0] } ?? [], generation: generation) { [weak self] in
@@ -962,7 +1039,7 @@ final class DisplayController: ObservableObject {
     }
     func shutdown() {
         let needsRecovery = !virtuals.isEmpty || !disabled.isEmpty || pendingTitle != nil
-        stopping = true; caffeine.stop(); sidecar.stop(); timer?.invalidate(); keys.stop(); brightness.stop()
+        stopping = true; shelf.stop(); caffeine.stop(); sidecar.stop(); timer?.invalidate(); keys.stop(); brightness.stop()
         if !needsRecovery {
             // Native modes and a layout chosen in macOS are user settings.
             // A normal quit must not put an earlier main display back.

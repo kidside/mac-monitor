@@ -4,6 +4,8 @@
 NS_ASSUME_NONNULL_BEGIN
 BOOL MMCanSetEnabled(void);
 CGError MMSetEnabled(CGDirectDisplayID display, BOOL enabled);
+CGError MMSetEnabledKeepingModes(CGDirectDisplayID display, BOOL enabled, NSArray<NSNumber *> *others);
+BOOL MMExternalPortEmpty(CGDirectDisplayID display);
 NSString *MMDisplayName(CGDirectDisplayID display);
 NSArray<NSNumber *> *MMAllDisplays(void);
 CGSize MMPanelPixelSize(CGDirectDisplayID display);

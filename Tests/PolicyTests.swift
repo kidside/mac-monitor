@@ -12,6 +12,21 @@ enum PolicyTests {
         // used to abort here rather than returning an unavailable display.
         precondition(resolveDisplay("FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF") == nil)
         precondition(resolveDisplay("missing-display", fallback: UInt32.max) == nil)
+        let mi60 = ScreenProfile(width: 1920, height: 1080, virtual: false, pixelWidth: 3840, refresh: 60)
+        precondition(DisplayPolicy.needsRateRestore(mi60, width: 1920, height: 1080, pixels: 3840, rate: 100))
+        for hz in [0.0, 59.94, 60.0] {
+            precondition(!DisplayPolicy.needsRateRestore(mi60, width: 1920, height: 1080, pixels: 3840, rate: hz))
+        }
+        precondition(!DisplayPolicy.needsRateRestore(mi60, width: 1920, height: 1080, pixels: 1920, rate: 100))
+        precondition(!DisplayPolicy.needsRateRestore(mi60, width: 2560, height: 1440, pixels: 3840, rate: 100))
+        var cables = CablePresence()
+        precondition(!cables.expired("VU", missing: true, now: 0))
+        precondition(!cables.expired("VU", missing: true, now: 2))
+        precondition(!cables.expired("VU", missing: false, now: 3))
+        precondition(!cables.expired("VU", missing: true, now: 7))
+        precondition(!cables.expired("Mi", missing: false, now: 10))
+        precondition(cables.expired("VU", missing: true, now: 10))
+        precondition(!cables.expired("VU", missing: false, now: 11))
         let original = monitor("panel")
         var changed = original
         precondition(original == changed)

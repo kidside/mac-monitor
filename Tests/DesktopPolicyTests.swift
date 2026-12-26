@@ -9,6 +9,19 @@ import AppKit
         let mi = DesktopOutput(id:3,uuid:"Mi",frame:CGRect(x:-1920,y:-100,width:1920,height:1080),active:true)
         let vu = DesktopOutput(id:2,uuid:"VU",frame:CGRect(x:0,y:0,width:1920,height:1080),active:true)
         let builtIn = DesktopOutput(id:1,uuid:"Mac",frame:CGRect(x:0,y:1080,width:1728,height:1117),active:true)
+        var wide = record("Mi", display: 3)
+        wide.modeProfile?.width = 2560
+        wide.modeProfile?.height = 1440
+        let pair = [wide, record("VU",display:2,x:2560)]
+        let fullHD = CGSize(width:1920,height:1080)
+        let reduced = DesktopPolicy.resized(pair,target:"Mi",size:fullHD)
+        precondition(reduced[0].x == 0 && reduced[1].x == 1920 && pair[1].x == 2560)
+        let chain = pair + [record("third",display:4,x:4480)]
+        precondition(DesktopPolicy.resized(chain,target:"Mi",size:fullHD)[2].x == 3840)
+        let below = [wide,record("VU",display:2,y:1440)]
+        precondition(DesktopPolicy.resized(below,target:"Mi",size:fullHD)[1].y == 1080)
+        let left = [wide,record("VU",display:2,x:-1920)]
+        precondition(DesktopPolicy.resized(left,target:"VU",size:CGSize(width:2560,height:1440))[1].x == -2560)
         let outputs = [mi,vu,builtIn]
         let layout = DesktopPolicy.mainLayout(outputs,target:3)!
         precondition(layout.first == DisplayPlacement(id:3,x:0,y:0))

@@ -91,3 +91,7 @@ xcrun swiftc -swift-version 5 -module-cache-path "$BUILD_DIR/cache" \
   Sources/MacMonitor/Keyboard.swift Sources/MacMonitor/BrightnessKeyInput.swift Sources/MacMonitor/Localization.swift \
   Tests/BrightnessPermissionTests.swift -o "$BUILD_DIR/BrightnessPermissionTests"
 "$BUILD_DIR/BrightnessPermissionTests"
+
+xcrun swiftc -swift-version 5 -module-cache-path "$BUILD_DIR/cache" Sources/MacMonitor/Shelf*.swift \
+  Sources/MacMonitor/Localization.swift Tests/ShelfTests.swift -o "$BUILD_DIR/ShelfTests"
+"$BUILD_DIR/ShelfTests"

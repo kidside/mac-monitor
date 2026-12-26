@@ -34,6 +34,9 @@ int MMLidState(void) {
     return state;
 }
 CGError MMSetEnabled(CGDirectDisplayID display, BOOL enabled) {
+    return MMSetEnabledKeepingModes(display, enabled, @[]);
+}
+CGError MMSetEnabledKeepingModes(CGDirectDisplayID display, BOOL enabled, NSArray<NSNumber *> *others) {
     // This also protects recovery/watchdog callers and delayed retries.
     if (CGDisplayIsBuiltin(display) && MMLidState() != 0) return kCGErrorInvalidOperation;
     MMEnableFunction function = MMEnable();
@@ -43,7 +46,45 @@ CGError MMSetEnabled(CGDirectDisplayID display, BOOL enabled) {
     if (result != kCGErrorSuccess) return result;
     result = function(config, display, enabled);
     if (result != kCGErrorSuccess) { CGCancelDisplayConfiguration(config); return result; }
-    return CGCompleteDisplayConfiguration(config, kCGConfigureForSession);
+    // Avoid a separate modeset when macOS switches to its single-screen defaults.
+    for (NSNumber *number in others) {
+        CGDirectDisplayID other = number.unsignedIntValue;
+        if (other == display || !CGDisplayIsActive(other) || CGDisplayIsBuiltin(other) ||
+            CGDisplayIsInMirrorSet(other) || CGDisplayMirrorsDisplay(other)) continue;
+        CGDisplayModeRef mode = CGDisplayCopyDisplayMode(other);
+        if (!mode) continue;
+        if (CGDisplayModeGetRefreshRate(mode) > 0)
+            result = CGConfigureDisplayWithDisplayMode(config, other, mode, NULL);
+        CGDisplayModeRelease(mode);
+        if (result != kCGErrorSuccess) {
+            CGCancelDisplayConfiguration(config);
+            return MMSetEnabled(display, enabled);
+        }
+    }
+    result = CGCompleteDisplayConfiguration(config, kCGConfigureForSession);
+    if (result != kCGErrorSuccess && others.count && !!CGDisplayIsActive(display) != !!enabled)
+        return MMSetEnabled(display, enabled);
+    return result;
+}
+// CoreDisplay may keep the previous vendor, UUID and display ID on an
+// empty port. Only trust a live Apple Silicon framebuffer, never a failed lookup.
+BOOL MMExternalPortEmpty(CGDirectDisplayID display) {
+    if (CGDisplayIsBuiltin(display) || CGDisplayIsOnline(display)) return NO;
+    typedef CFDictionaryRef (*InfoFunction)(CGDirectDisplayID);
+    void *handle = MMCoreDisplay();
+    InfoFunction info = handle ? (InfoFunction)dlsym(handle, "CoreDisplay_DisplayCreateInfoDictionary") : NULL;
+    if (!info) return NO;
+    NSDictionary *dict = CFBridgingRelease(info(display));
+    NSString *path = dict[@"IODisplayLocation"];
+    if (![path isKindOfClass:NSString.class] || !path.length) return NO;
+    io_registry_entry_t entry = IORegistryEntryCopyFromPath(kIOMainPortDefault, (__bridge CFStringRef)path);
+    if (!entry) return NO;
+    CFMutableDictionaryRef properties = NULL;
+    BOOL readable = IOObjectConformsTo(entry, "IOMobileFramebuffer") &&
+        IORegistryEntryCreateCFProperties(entry, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS;
+    IOObjectRelease(entry);
+    NSDictionary *attrs = CFBridgingRelease(properties);
+    return readable && attrs.count > 0 && !attrs[@"DisplayAttributes"] && !attrs[@"EDID UUID"];
 }
 NSString *MMDisplayName(CGDirectDisplayID display) {
     typedef CFDictionaryRef (*InfoFunction)(CGDirectDisplayID);
