@@ -1,15 +1,11 @@
 ## Tiếng Việt
 
-- **Drop Shelf** gom tệp, thư mục, ảnh, liên kết và văn bản vào khay nổi. Bật trong tab **Drop Shelf**, rồi lắc chuột khi kéo tệp hoặc nhấn **⌥ D** để mở khay tại con trỏ.
-- Kéo từng mục hoặc cả nhóm để sao chép. Đánh dấu **Cắt** để di chuyển tệp trong Finder. Có thể ghim khay và mở nhiều khay trên các màn hình khác nhau.
-- **Màn hình** gộp độ phân giải, HiDPI và Hz vào một danh sách. Cải thiện việc giữ bố cục và tần số quét khi đổi cấu hình. Tự ẩn màn đã rút cáp.
+**Sửa lỗi màn hình biến mất sau khi cắm lại dây.** Nếu macOS để màn ngoài ở trạng thái tắt và trả về tên trống, Mac Monitor sẽ đọc tên từ cổng kết nối. Bạn có thể bật lại màn như VU241Q bằng công tắc trong tab **Màn hình**.
 
-Tải **MacMonitor-0.3.1-beta.6-arm64.dmg** cho Mac Apple Silicon chạy macOS 14 trở lên. [Gửi phản hồi](https://github.com/kidside/mac-monitor/issues).
+Tải **MacMonitor-0.3.1-beta.7-arm64.dmg** cho Mac Apple Silicon chạy macOS 14 trở lên.
 
 ## English
 
-- **Drop Shelf** collects files, folders, images, links and text in a floating shelf. Enable it in the **Drop Shelf** tab, then shake the pointer while dragging a file or press **⌥ D** to open a shelf at the pointer.
-- Drag one item or the whole group to copy. Check **Move** to move files in Finder. Pin a shelf or open multiple shelves across displays.
-- **Displays** now combines resolution, HiDPI and refresh rate in one list. Improved layout and refresh rate retention when changing displays. Unplugged displays disappear automatically.
+**Fixed missing displays after reconnecting the cable.** If macOS leaves an external display disabled and returns a blank name, Mac Monitor reads the name from the connected hardware. Use the switch in **Displays** to turn the monitor back on.
 
-Download **MacMonitor-0.3.1-beta.6-arm64.dmg** for Apple Silicon Macs running macOS 14 or later. [Share feedback](https://github.com/kidside/mac-monitor/issues).
+Download **MacMonitor-0.3.1-beta.7-arm64.dmg** for Apple Silicon Macs running macOS 14 or later.
