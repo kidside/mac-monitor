@@ -1,6 +1,6 @@
 # Cài Mac Monitor / Install Mac Monitor
 
-Bản 0.3.1-beta.5 dành cho Mac Apple Silicon, yêu cầu macOS 14 trở lên; hiện chỉ thử thực tế trên M4 Pro, macOS 27.0.1. Giao diện tiếng Việt và tiếng Anh.
+Bản 0.3.1-beta.6 dành cho Mac Apple Silicon, yêu cầu macOS 14 trở lên; hiện chỉ thử thực tế trên M4 Pro, macOS 27.0.1. Giao diện tiếng Việt và tiếng Anh.
 
 1. Mở file DMG (hoặc giải nén ZIP) tải từ https://github.com/kidside/mac-monitor/releases.
 2. Kéo **Mac Monitor.app** vào **Applications**, rồi mở ứng dụng.
@@ -76,3 +76,11 @@ Ad-hoc releases support brightness keys after Input Monitoring permission is gra
 Nếu đã cấp quyền điều khiển toàn máy cho bản cũ, bạn có thể gỡ Mac Monitor khỏi System & App Protection Override. Bản này chỉ dùng Input Monitoring để nhận phím sáng. macOS vẫn xử lý phím nên màn hình tích hợp cũng có thể đổi độ sáng.
 
 If an older version had System & App Protection Override, you can remove Mac Monitor from that list. This version only uses Input Monitoring for brightness keys. macOS can still adjust the built-in screen at the same time.
+
+## Drop Shelf
+
+Bật Drop Shelf trong tab cùng tên. Nhấn ⌥ D hoặc lắc chuột khi đang kéo tệp để mở khay. Kéo từng mục hoặc kéo thanh **Kéo tất cả** sang Finder. Khay mặc định sao chép. Đánh dấu **Cắt** để yêu cầu di chuyển tệp hoặc thư mục nếu nơi nhận hỗ trợ. Nếu kéo bị hủy, các mục vẫn ở trong khay. Dùng biểu tượng ghim để giữ khay sau khi sao chép. Nhấn Esc khi khay đang được chọn để đóng.
+
+Tắt Drop Shelf sẽ đóng tất cả khay, ngừng theo dõi thao tác kéo và trả lại phím ⌥ D. Khay không lưu lịch sử. Ảnh, văn bản và liên kết chưa kéo ra sẽ mất khỏi khay khi đóng.
+
+Enable Drop Shelf in its tab. Press ⌥ D or shake the pointer while dragging files. Drag a row or **Drag all** to Finder. Copy is the default. Check **Move** to request a move for files or folders when the destination supports it. Pin a shelf to keep it after copying. Esc closes the focused shelf. Turning the feature off closes all shelves, releases the shortcut and stops drag monitoring. Shelf contents are temporary.
