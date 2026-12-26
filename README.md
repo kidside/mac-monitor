@@ -6,14 +6,15 @@
 
 [English](README.en.md) · [Tải bản beta](https://github.com/kidside/mac-monitor/releases) · [Hướng dẫn cài đặt](docs/INSTALL.md)
 
+**Drop Shelf** gom tệp, thư mục, ảnh, liên kết và văn bản vào khay nổi. Bật trong tab **Drop Shelf**, rồi nhấn **⌥ D** hoặc lắc chuột khi kéo tệp. Kéo từng mục hoặc cả nhóm để sao chép. Đánh dấu **Cắt** để di chuyển tệp trong Finder.
 
 **Caffeine** giữ Mac và màn hình thức từ 5 phút đến 8 giờ. Hết giờ, Mac Monitor vẫn chạy.
 
 ## Cài đặt
 
-Phiên bản: **0.3.1-beta.5**, dành cho **Mac Apple Silicon**, macOS **14 trở lên**. Hiện mới thử thực tế trên M4 Pro với macOS 27.0.1; chưa xác nhận các phiên bản khác. Giao diện có tiếng Việt và tiếng Anh.
+Phiên bản: **0.3.1-beta.6**, dành cho **Mac Apple Silicon**, macOS **14 trở lên**. Hiện mới thử thực tế trên M4 Pro với macOS 27.0.1; chưa xác nhận các phiên bản khác. Giao diện có tiếng Việt và tiếng Anh.
 
-1. Tải `MacMonitor-0.3.1-beta.5-arm64.dmg` từ Releases, mở DMG và kéo **Mac Monitor.app** vào **Applications**.
+1. Tải `MacMonitor-0.3.1-beta.6-arm64.dmg` từ Releases, mở DMG và kéo **Mac Monitor.app** vào **Applications**.
 2. Mở ứng dụng, bấm biểu tượng màn hình trên menu bar.
 3. Muốn dùng phím tăng/giảm sáng toàn hệ thống: bật **Mac Monitor** trong **System Settings → Privacy & Security → Input Monitoring**. Thanh trượt vẫn dùng được khi chưa cấp quyền này.
 
@@ -89,7 +90,7 @@ Mã nguồn và icon: [MIT](LICENSE). Helper [m1ddc](https://github.com/waydabbe
 
 ## HiDPI mở rộng
 
-Trong thẻ màn hình, mở **Độ phân giải & HiDPI** để chọn mức “trông như”, Hz và **Trực tiếp / Màn ảo**. Thanh kích thước chỉ xem trước; bấm **Áp dụng HiDPI** để đổi và xác nhận trong 20 giây. Có thể thêm chiều rộng tùy chỉnh; chiều cao giữ theo tỉ lệ màn.
+Mở **Độ phân giải & HiDPI → Trực tiếp**, chọn một dòng có độ phân giải, HiDPI và Hz mong muốn rồi bấm **Áp dụng**. Xác nhận trong 20 giây để giữ thay đổi. Nếu thiếu mức HiDPI mong muốn, chọn **Màn ảo**. Có thể thêm chiều rộng tùy chỉnh; chiều cao giữ theo tỉ lệ màn.
 
 Nếu mức chưa có trực tiếp, dùng **Bổ sung các mức HiDPI vào macOS…**. Tính năng này cần bản Developer ID đã notarize, cho phép dịch vụ ở Login Items & Extensions và cấp quyền quản trị cho thao tác. Bản ký ad-hoc từ chối cài/gỡ cấu hình hệ thống, không dùng cơ chế nâng quyền cũ; HiDPI có sẵn và màn ảo vẫn dùng bình thường. Cấu hình áp dụng cho các màn cùng Vendor/Product, giữ bản sao trước khi ghi. Kết nối lại dây hoặc khởi động lại Mac rồi làm mới. **Gỡ cấu hình HiDPI của Mac Monitor…** trả lại cấu hình cũ; nếu app khác đã sửa file, Mac Monitor từ chối ghi đè. Không cần tắt SIP.
 

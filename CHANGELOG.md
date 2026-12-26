@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1-beta.6
+
+- Add optional Drop Shelf with shake and Option-D triggers, multiple pinned shelves and copy or move in Finder.
+- Combine native resolution and refresh rate choices. Preserve adjacent display positions and request the existing refresh rate when switching displays.
+- Remove stale cards for unplugged external displays.
+
 ## 0.3.1-beta.5
 
 - Add a 5-minute to 8-hour Caffeine timer.
