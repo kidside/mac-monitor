@@ -12,9 +12,9 @@
 
 ## Cài đặt
 
-Phiên bản: **0.3.1-beta.6**, dành cho **Mac Apple Silicon**, macOS **14 trở lên**. Hiện mới thử thực tế trên M4 Pro với macOS 27.0.1; chưa xác nhận các phiên bản khác. Giao diện có tiếng Việt và tiếng Anh.
+Phiên bản: **0.3.1-beta.7**, dành cho **Mac Apple Silicon**, macOS **14 trở lên**. Hiện mới thử thực tế trên M4 Pro với macOS 27.0.1; chưa xác nhận các phiên bản khác. Giao diện có tiếng Việt và tiếng Anh.
 
-1. Tải `MacMonitor-0.3.1-beta.6-arm64.dmg` từ Releases, mở DMG và kéo **Mac Monitor.app** vào **Applications**.
+1. Tải `MacMonitor-0.3.1-beta.7-arm64.dmg` từ Releases, mở DMG và kéo **Mac Monitor.app** vào **Applications**.
 2. Mở ứng dụng, bấm biểu tượng màn hình trên menu bar.
 3. Muốn dùng phím tăng/giảm sáng toàn hệ thống: bật **Mac Monitor** trong **System Settings → Privacy & Security → Input Monitoring**. Thanh trượt vẫn dùng được khi chưa cấp quyền này.
 

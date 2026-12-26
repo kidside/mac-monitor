@@ -68,20 +68,26 @@ CGError MMSetEnabledKeepingModes(CGDirectDisplayID display, BOOL enabled, NSArra
 }
 // CoreDisplay may keep the previous vendor, UUID and display ID on an
 // empty port. Only trust a live Apple Silicon framebuffer, never a failed lookup.
+static io_registry_entry_t MMFramebuffer(NSDictionary *dict) {
+    NSString *path = dict[@"IODisplayLocation"];
+    if (![path isKindOfClass:NSString.class] || !path.length) return IO_OBJECT_NULL;
+    io_registry_entry_t entry = IORegistryEntryCopyFromPath(kIOMainPortDefault, (__bridge CFStringRef)path);
+    if (entry && !IOObjectConformsTo(entry, "IOMobileFramebuffer")) {
+        IOObjectRelease(entry);
+        return IO_OBJECT_NULL;
+    }
+    return entry;
+}
 BOOL MMExternalPortEmpty(CGDirectDisplayID display) {
     if (CGDisplayIsBuiltin(display) || CGDisplayIsOnline(display)) return NO;
     typedef CFDictionaryRef (*InfoFunction)(CGDirectDisplayID);
     void *handle = MMCoreDisplay();
     InfoFunction info = handle ? (InfoFunction)dlsym(handle, "CoreDisplay_DisplayCreateInfoDictionary") : NULL;
     if (!info) return NO;
-    NSDictionary *dict = CFBridgingRelease(info(display));
-    NSString *path = dict[@"IODisplayLocation"];
-    if (![path isKindOfClass:NSString.class] || !path.length) return NO;
-    io_registry_entry_t entry = IORegistryEntryCopyFromPath(kIOMainPortDefault, (__bridge CFStringRef)path);
+    io_registry_entry_t entry = MMFramebuffer(CFBridgingRelease(info(display)));
     if (!entry) return NO;
     CFMutableDictionaryRef properties = NULL;
-    BOOL readable = IOObjectConformsTo(entry, "IOMobileFramebuffer") &&
-        IORegistryEntryCreateCFProperties(entry, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS;
+    BOOL readable = IORegistryEntryCreateCFProperties(entry, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS;
     IOObjectRelease(entry);
     NSDictionary *attrs = CFBridgingRelease(properties);
     return readable && attrs.count > 0 && !attrs[@"DisplayAttributes"] && !attrs[@"EDID UUID"];
@@ -93,8 +99,22 @@ NSString *MMDisplayName(CGDirectDisplayID display) {
     if (info) {
         NSDictionary *dict = CFBridgingRelease(info(display));
         id name = dict[@"DisplayProductName"];
-        if ([name isKindOfClass:NSString.class]) return name;
-        if ([name isKindOfClass:NSDictionary.class]) return name[@"en_US"] ?: [name allValues].firstObject ?: @"Màn hình ngoài";
+        if ([name isKindOfClass:NSDictionary.class]) name = name[@"en_US"] ?: [name allValues].firstObject;
+        if ([name isKindOfClass:NSString.class] && [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length) return name;
+        // A physically attached but disabled display can lose its CoreDisplay
+        // name across a cable reconnect or application restart.
+        if (!CGDisplayIsBuiltin(display)) {
+            io_registry_entry_t entry = MMFramebuffer(dict);
+            if (entry) {
+                id attrs = CFBridgingRelease(IORegistryEntryCreateCFProperty(entry, CFSTR("DisplayAttributes"), kCFAllocatorDefault, 0));
+                IOObjectRelease(entry);
+                id product = [attrs isKindOfClass:NSDictionary.class] ? attrs[@"ProductAttributes"] : nil;
+                id model = [product isKindOfClass:NSDictionary.class] ? product[@"ProductName"] : nil;
+                if ([model isKindOfClass:NSString.class] && [model length]) return model;
+                if ([product isKindOfClass:NSDictionary.class] && [product count]) return @"Màn hình ngoài";
+            }
+            if (!CGDisplayIsOnline(display)) return @"";
+        }
     }
     return CGDisplayIsBuiltin(display) ? @"Màn hình MacBook" : @"Màn hình ngoài";
 }
